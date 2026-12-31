@@ -895,6 +895,27 @@ body.reviewmode .wrap{padding-left:70px}
 .warn-nums{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:14px 0 4px}
 .warn-nums .qnum{width:30px;height:28px;border-radius:9px;font-size:11.5px;font-weight:700;color:#D6455A;background:#FFF0F2;display:grid;place-items:center}
 
+/* ---------- 2.8 layout: bigger home cards, bigger number box, exam tiles ---------- */
+@media (max-width:699px){
+  .cardsrow{grid-template-columns:repeat(2,1fr);gap:12px}
+  .pcard{min-height:auto;padding:10px 10px 12px;gap:8px}
+  .pcard .ph{height:118px;border-radius:16px}
+  .pcard .nm{font-size:14px}
+  .pcard .pts{font-size:11px;padding:3px 10px}
+}
+.qnbox{width:78px;padding:8px 7px;gap:7px;top:84px;border-radius:16px}
+.qnbox .qnum{height:36px;border-radius:11px;font-size:14px}
+body.reviewmode .wrap{padding-left:98px}
+.egrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:4px}
+.etile{aspect-ratio:1/1;border-radius:18px;background:var(--card);border:1.5px solid var(--line);
+  box-shadow:var(--shadow-sm);display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:7px;padding:8px 6px;text-align:center}
+.etile .et-n{font-size:12.5px;font-weight:700;line-height:1.3}
+.etile .et-m{font-size:10px;font-weight:600;color:var(--muted);background:var(--soft);border-radius:999px;padding:2px 8px}
+.etile.off{opacity:.66}
+.etile:active{transform:scale(.97)}
+.qnbox .qnum.on,.qnbox .qnum.blank.on{background:var(--purple);color:#fff;box-shadow:0 4px 10px rgba(108,76,241,.28)}
+
 </style>
 </head>
 <body>
@@ -1985,6 +2006,14 @@ function examQuestions(name,n){
   if(!e || !e[n]) return [];
   return e[n].map(qById).filter(Boolean);
 }
+var ORD=["أول","تاني","تالت","رابع","خامس","سادس","سابع","ثامن","تاسع","عاشر"];
+function examLabel(n){ return "امتحان "+(ORD[n-1]||n); }
+function examTile(n,count,attrs){
+  return '<button class="etile'+(count?"":" off")+'" '+attrs+'>'
+    + '<span class="et-n">'+examLabel(n)+'</span>'
+    + '<span class="et-m">'+(count?countLabel(count):'لسه')+'</span>'
+    + '</button>';
+}
 function arDigits(n){ return String(n).replace(/[0-9]/g,function(d){ return "٠١٢٣٤٥٦٧٨٩"[+d]; }); }
 function chevSVG(size){
   return '<svg viewBox="0 0 24 24" width="'+(size||16)+'" height="'+(size||16)+'" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 6l-6 6 6 6"/></svg>';
@@ -2006,15 +2035,11 @@ function renderSubjectScreen(){
 
   html += '<div class="sec" style="margin-top:16px">'
     + '<div class="sec-head"><h2>الامتحانات الاسترشادية</h2><span class="hint">'+arDigits(EXAMS_PER_SUBJECT)+' امتحانات</span></div>';
+  html += '<div class="egrid">';
   for(var i=1;i<=EXAMS_PER_SUBJECT;i++){
-    var n=examQuestions(name,i).length;
-    html += '<button class="xrow'+(n?"":" off")+'" data-exam="'+i+'" data-exam-sub="'+esc(name)+'">'
-      +   '<span class="xr-t">امتحان '+i+'</span>'
-      +   '<span class="xr-m">'+(n?countLabel(n):'لسه')+'</span>'
-      +   '<span class="xr-go">'+chevSVG(16)+'</span>'
-      + '</button>';
+    html += examTile(i,examQuestions(name,i).length,'data-exam="'+i+'" data-exam-sub="'+esc(name)+'"');
   }
-  html += '</div>';
+  html += '</div></div>';
 
   html += '<div class="sec">'
     + '<div class="sec-head"><h2>أسئلة إضافية بتاعتنا احنا</h2><span class="hint">'+(qs.length?countLabel(qs.length):"")+'</span></div>'
@@ -2041,16 +2066,13 @@ function subjHead(name,sub,backAttr){
 function renderWrongSubject(){
   var name=view.wrongSub, s=subjectByName(name);
   if(!s){ view.wrongSub=null; return renderWrong(); }
-  var html=subjHead(name,"مراجعة الأخطاء","data-wrong-back"), rows="";
+  var html=subjHead(name,"مراجعة الأخطاء","data-wrong-back"), rows="", grid="";
   for(var i=1;i<=EXAMS_PER_SUBJECT;i++){
     var ids=examQuestions(name,i).filter(function(q){
       var r=recOf(q.id); return r && (r.s==="wrong"||r.s==="skipped");
     });
     if(!ids.length) continue;
-    rows += '<button class="xrow" data-wrong-exam="'+i+'" data-wrong-exam-sub="'+esc(name)+'">'
-      +   '<span class="xr-t">امتحان '+i+'</span>'
-      +   '<span class="xr-m">'+countLabel(ids.length)+'</span>'
-      +   '<span class="xr-go">'+chevSVG(16)+'</span></button>';
+    rows += examTile(i,ids.length,'data-wrong-exam="'+i+'" data-wrong-exam-sub="'+esc(name)+'"');
   }
   var own=wrongIdsForSet(name);
   if(own.length){
@@ -2062,7 +2084,7 @@ function renderWrongSubject(){
   var total=listWrong(name).length+listSkipped(name).length;
   html += '<div class="sec" style="margin-top:16px">'
     + '<div class="sec-head"><h2>امتحانات فيها أخطاء</h2><span class="hint">'+(total?countLabel(total):"")+'</span></div>'
-    + (rows || '<div class="empty">مفيش أخطاء في المادة دي. أول ما تغلط في سؤال هتلاقيه هنا.</div>')
+    + (rows ? '<div class="egrid">'+rows+'</div>' : '<div class="empty">مفيش أخطاء في المادة دي. أول ما تغلط في سؤال هتلاقيه هنا.</div>')
     + '</div>';
   el("wrong-body").innerHTML=html;
   mathify(el("wrong-body"));

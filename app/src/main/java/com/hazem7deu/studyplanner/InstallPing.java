@@ -20,6 +20,7 @@ import java.security.MessageDigest;
 final class InstallPing {
 
     private static final String COUNTER = "https://abacus.jasoncameron.dev/hit/hazem-studyplanner/app";
+    private static final String DAILY = "https://abacus.jasoncameron.dev/hit/hazem-studyplanner/daily";
     private static final String SALT = "study-planner-install-v1:";
     private static final String PREFS = "install_ping";
 
@@ -58,6 +59,39 @@ final class InstallPing {
         } catch (Exception e) {
             return "";
         }
+    }
+
+    /** One hit per calendar day, the first time the app is opened that day: daily active devices. */
+    static void maybeDaily(final Context c) {
+        final SharedPreferences p = prefs(c);
+        if (!p.getBoolean("allowed", true)) return;
+        final String today = new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(new java.util.Date());
+        if (today.equals(p.getString("lastDay", ""))) return;
+        Thread t = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                HttpURLConnection conn = null;
+                try {
+                    conn = (HttpURLConnection) new URL(DAILY).openConnection();
+                    conn.setConnectTimeout(8000);
+                    conn.setReadTimeout(8000);
+                    conn.setRequestProperty("User-Agent", "study-planner-app");
+                    if (conn.getResponseCode() == 200) {
+                        InputStream in = conn.getInputStream();
+                        byte[] buf = new byte[256];
+                        while (in.read(buf) > 0) { /* drain */ }
+                        in.close();
+                        p.edit().putString("lastDay", today).apply();
+                    }
+                } catch (Exception ignored) {
+                    // offline: silent, tried again the next time the app opens that day
+                } finally {
+                    if (conn != null) conn.disconnect();
+                }
+            }
+        });
+        t.setDaemon(true);
+        t.start();
     }
 
     static void maybeSend(final Context c) {

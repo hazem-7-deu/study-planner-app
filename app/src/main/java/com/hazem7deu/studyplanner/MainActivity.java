@@ -74,7 +74,7 @@ public class MainActivity extends Activity {
             }
         });
 
-        if (!Signature.ok(this)) {
+        if (!SignCheck.ok(this)) {
             showTamperScreen();
             return;
         }
@@ -95,6 +95,7 @@ public class MainActivity extends Activity {
         Updates.check(this, webView, versionName());
         // One anonymous install count, once per install, off the UI thread.
         InstallPing.maybeSend(this);
+        InstallPing.maybeDaily(this);
     }
 
     /**

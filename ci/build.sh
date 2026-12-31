@@ -28,6 +28,15 @@ cert_sha256() {
 }
 
 gradle :app:assembleRelease --no-daemon --stacktrace
+
+# only these three permissions may reach the shipped APK
+MERGED=$(ls app/build/intermediates/merged_manifests/release/*/AndroidManifest.xml app/build/intermediates/merged_manifests/release/AndroidManifest.xml 2>/dev/null | head -1 || true)
+if [ -n "$MERGED" ] && [ -f "$MERGED" ]; then
+  BAD=$(grep -o 'android:name="android.permission.[A-Z_]*"' "$MERGED" | sort -u | grep -v -E 'POST_NOTIFICATIONS|RECEIVE_BOOT_COMPLETED|INTERNET' || true)
+  if [ -n "$BAD" ]; then echo "unexpected permission in the merged manifest: $BAD"; exit 1; fi
+  echo "permissions: $(grep -o 'android:name="android.permission.[A-Z_]*"' "$MERGED" | sort -u | tr '\n' ' ')"
+fi
+
 cert_sha256 "$APK_REL" > "$SIGNER"
 test -s "$SIGNER" || { echo "no signing certificate found"; exit 1; }
 echo "signer=$(cat "$SIGNER")"

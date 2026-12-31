@@ -47,6 +47,8 @@ public class MainActivity extends Activity {
     private static final String STORE_FILE = "planner.json";
     private static final String BANK_FILE = "questions.json";
 
+    private FrameLayout rootView;
+
     private WebView webView;
     private static final int REQ_PHOTO = 11;
 
@@ -71,7 +73,7 @@ public class MainActivity extends Activity {
         webView.addJavascriptInterface(new Store(), "AndroidStore");
         webView.addJavascriptInterface(new NotifyBridge(), "AndroidNotify");
         webView.addJavascriptInterface(new AppBridge(), "AndroidApp");
-        webView.setBackgroundColor(0xFFF4F1FF);
+        paintNight(systemDark());
         webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
         webView.setWebViewClient(new WebViewClientCompat() {
             @Override
@@ -92,11 +94,12 @@ public class MainActivity extends Activity {
             return;
         }
 
-        FrameLayout root = new FrameLayout(this);
-        root.setBackgroundColor(0xFFF4F1FF);
-        root.addView(webView, new FrameLayout.LayoutParams(
+        rootView = new FrameLayout(this);
+        rootView.setBackgroundColor(0xFFF4F1FF);
+        rootView.addView(webView, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
-        setContentView(root);
+        setContentView(rootView);
+        paintNight(systemDark());
 
         if (savedInstanceState == null) {
             webView.loadUrl(APP_URL);
@@ -278,6 +281,22 @@ public class MainActivity extends Activity {
             return InstallPing.allowed(MainActivity.this);
         }
 
+        /** Follow-the-phone: the page asks whether the system is in night mode. */
+        @JavascriptInterface
+        public boolean isDark() {
+            return systemDark();
+        }
+
+        /** Keep the window chrome and the WebView canvas in step with the page's theme. */
+        @JavascriptInterface
+        public void setNight(final boolean dark) {
+            runOnUiThread(new Runnable() {
+                public void run() {
+                    paintNight(dark);
+                }
+            });
+        }
+
         @JavascriptInterface
         public void openUrl(String url) {
             if (!trusted(url)) return;
@@ -287,6 +306,41 @@ public class MainActivity extends Activity {
                 startActivity(i);
             } catch (Exception ignored) {
             }
+        }
+    }
+
+    private boolean systemDark() {
+        int mode = getResources().getConfiguration().uiMode
+                & android.content.res.Configuration.UI_MODE_NIGHT_MASK;
+        return mode == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+    }
+
+    /** One place that keeps the window, the status bar and the WebView canvas in one colour. */
+    private void paintNight(boolean dark) {
+        try {
+            int bg = dark ? 0xFF100D1A : 0xFFF4F1FF;
+            if (webView != null) webView.setBackgroundColor(bg);
+            if (rootView != null) rootView.setBackgroundColor(bg);
+            getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(bg));
+            getWindow().setStatusBarColor(bg);
+            getWindow().setNavigationBarColor(bg);
+            View v = getWindow().getDecorView();
+            int flags = v.getSystemUiVisibility();
+            if (Build.VERSION.SDK_INT >= 23) {
+                if (dark) flags &= ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+                else flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+            }
+            v.setSystemUiVisibility(flags);
+        } catch (Exception ignored) {
+        }
+    }
+
+    @Override
+    public void onConfigurationChanged(android.content.res.Configuration cfg) {
+        super.onConfigurationChanged(cfg);
+        // The activity is not recreated on a day/night switch, so the page has to re-read it.
+        if (webView != null) {
+            webView.evaluateJavascript("window.__retheme&&window.__retheme();", null);
         }
     }
 

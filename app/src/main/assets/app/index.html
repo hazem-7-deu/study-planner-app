@@ -955,16 +955,16 @@ body.nums .wrap{padding-left:14px;padding-right:14px}
   .etile{min-height:78px;padding:7px 5px}
   .etile .et-n{font-size:10px}
   .etile .et-o{font-size:13px}
-  body.quizmode .wrap{padding-bottom:26px;padding-left:132px}
-  body.quizmode .qfoot{bottom:0;left:98px;right:0}
-  #quiz-body{min-height:calc(100dvh - 190px)}
-  .qcard{flex:1;display:flex;flex-direction:column;justify-content:flex-start}
+  body.quizmode .wrap{padding-bottom:150px;padding-left:252px}
+  body.quizmode .qfoot{bottom:0;left:252px;right:0}
+  #quiz-body{min-height:0}
+  .qcard{flex:0 0 auto}
   .qfoot .in{max-width:760px}
   .qfoot .next{padding:12px;font-size:13.5px}
   .qt{font-size:14px;line-height:1.65}
   .opt{padding:8px 11px;font-size:12.5px}
-  /* landscape: the navigator keeps the same place under the card, with the numbers spread wide */
-  .qnbox{grid-template-columns:repeat(10,1fr);gap:7px;margin:12px 0 4px;padding:9px 10px}
+  /* landscape: navigator on the left of the content, wide boxes, clear of the sidebar */
+  .qnbox{position:fixed;left:104px;top:72px;width:134px;grid-template-columns:1fr;grid-auto-flow:row;gap:6px;margin:0;padding:8px;max-height:calc(100dvh - 160px);overflow-y:auto}
   .qnbox .qnum{height:34px;font-size:13px;border-radius:10px}
 }
 /* small phones in portrait */
@@ -978,6 +978,17 @@ body.nums .wrap{padding-left:14px;padding-right:14px}
 @media (max-width:699px){
   .pcard .ph,.cardsrow.subrow .pcard .ph{height:132px}
   .pcard .nm{font-size:14.5px}
+}
+/* ---------- 2.12: red update strip, home pictures wide and whole ---------- */
+.updatebar{background:linear-gradient(135deg,#FFEDEE,#FFF6F3);border:1.5px solid #F2C3C6;box-shadow:0 6px 18px rgba(198,54,74,.16)}
+.updatebar .ub-ic{background:#D6455A;color:#fff}
+.updatebar .ub-tx b{color:#A82C40;font-size:13px}
+.updatebar .ub-tx i{color:#7A5A60}
+.updatebar .ub-go{background:linear-gradient(135deg,#E14A5E,#C22F49);box-shadow:0 6px 14px rgba(198,54,74,.28)}
+.updatebar .ub-alt{background:#fff;border:1.5px solid #EFB9BE;color:#B23146}
+.updatebar .ub-x{background:#fff;color:#B23146}
+@media (max-width:699px){
+  .pcard .ph,.cardsrow.subrow .pcard .ph{height:104px}
 }
 
 </style>

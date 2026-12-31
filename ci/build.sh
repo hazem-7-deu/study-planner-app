@@ -5,7 +5,7 @@
 #                                  releases/latest/download/study-planner.apk
 set -euo pipefail
 
-APP_VERSION=1.2
+APP_VERSION=1.3
 TAG="v$APP_VERSION"
 
 gradle :app:assembleDebug --no-daemon --stacktrace

@@ -934,10 +934,10 @@ body.reviewmode .wrap{padding-left:98px}
 .etile .et-m{font-size:9.5px;font-weight:600;color:var(--muted);background:var(--soft);border-radius:999px;padding:1px 8px;margin-top:4px}
 
 /* ---------- 2.11: navigator on every question screen, download beside install, landscape that fills the height ---------- */
-/* the app's own tabs stay visible during a quiz, and the footer sits on top of them */
-body.quizmode .tabs{display:block}
-body.quizmode .qfoot{bottom:calc(64px + env(safe-area-inset-bottom))}
-body.quizmode .wrap{padding-bottom:200px}
+/* a question takes the whole screen: no side navigation, no bottom bar, full width */
+body.quizmode .tabs{display:none !important}
+body.quizmode .qfoot{bottom:0}
+body.quizmode .wrap{padding-bottom:150px}
 /* portrait: the navigator sits under the question card, in the space that used to be empty */
 #quiz-body{display:flex;flex-direction:column}
 .qnbox{order:5;position:static;width:auto;max-height:none;overflow:visible;margin:14px 0 6px;padding:10px 10px;border-radius:18px;grid-template-columns:repeat(5,1fr);grid-auto-flow:row;gap:8px;transform:none}
@@ -955,8 +955,8 @@ body.nums .wrap{padding-left:14px;padding-right:14px}
   .etile{min-height:78px;padding:7px 5px}
   .etile .et-n{font-size:10px}
   .etile .et-o{font-size:13px}
-  body.quizmode .wrap{padding-bottom:150px;padding-left:252px}
-  body.quizmode .qfoot{bottom:0;left:252px;right:0}
+  body.quizmode .wrap{padding-bottom:150px;padding-left:152px}
+  body.quizmode .qfoot{bottom:0;left:0;right:0}
   #quiz-body{min-height:0}
   .qcard{flex:0 0 auto}
   .qfoot .in{max-width:760px}
@@ -964,7 +964,7 @@ body.nums .wrap{padding-left:14px;padding-right:14px}
   .qt{font-size:14px;line-height:1.65}
   .opt{padding:8px 11px;font-size:12.5px}
   /* landscape: navigator on the left of the content, wide boxes, clear of the sidebar */
-  .qnbox{position:fixed;left:104px;top:72px;width:134px;grid-template-columns:1fr;grid-auto-flow:row;gap:6px;margin:0;padding:8px;max-height:calc(100dvh - 160px);overflow-y:auto}
+  .qnbox{position:fixed;left:10px;top:72px;width:128px;grid-template-columns:1fr;grid-auto-flow:row;gap:6px;margin:0;padding:8px;max-height:calc(100dvh - 160px);overflow-y:auto}
   .qnbox .qnum{height:34px;font-size:13px;border-radius:10px}
 }
 /* small phones in portrait */

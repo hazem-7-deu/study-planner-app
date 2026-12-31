@@ -9,7 +9,7 @@
 # key, so the app's own startup signature check matches. The R8 mapping file is published too.
 set -euo pipefail
 
-APP_VERSION=2.13
+APP_VERSION=2.14
 TAG="v$APP_VERSION"
 
 # The installed version string and the release tag must be the same number, or the app's own

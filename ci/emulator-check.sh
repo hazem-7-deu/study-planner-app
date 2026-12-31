@@ -38,7 +38,7 @@ adb shell am instrument -w \
   com.hazem7deu.studyplanner.test/androidx.test.runner.AndroidJUnitRunner
 
 mkdir -p screenshots
-for f in app-01-today app-02-entry-sheet app-03-saved app-04-after-restart; do
+for f in app-01-home app-02-task-sheet app-03-planned app-04-after-restart; do
   adb exec-out run-as com.hazem7deu.studyplanner cat "files/$f.png" > "screenshots/$f.png" 2>/dev/null || true
 done
 ls -l screenshots || true

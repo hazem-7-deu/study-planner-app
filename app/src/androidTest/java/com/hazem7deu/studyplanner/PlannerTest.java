@@ -24,10 +24,10 @@ import java.util.concurrent.atomic.AtomicReference;
 /**
  * Runs on an emulator with the network switched off.
  *
- * Two tests, deliberately run as two separate instrumentation runs with a force-stop in between
- * (see ci/emulator-check.sh): the first writes today's plan through the real UI, the second starts
- * in a brand new process and checks the entry is still there. That is the "close it and open it
- * again" promise, tested for real rather than assumed.
+ * Two tests, run as two separate instrumentation runs with a force-stop in between
+ * (see ci/emulator-check.sh): the first plans a task through the real UI, the second starts in a
+ * brand new process and checks the task is still there. That is the "close it and open it again"
+ * promise, tested for real rather than assumed.
  */
 @RunWith(AndroidJUnit4.class)
 public class PlannerTest {
@@ -67,13 +67,10 @@ public class PlannerTest {
         }
     }
 
-    /** The entry stored for subject index 3 (chemistry) on today's date. */
-    private static final String STORED_TODAY =
-            "(function(){var s=JSON.parse(localStorage.getItem('studyplanner.v1')||'{}');"
-            + "var d=new Date();var k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'"
-            + "+String(d.getDate()).padStart(2,'0');"
-            + "if(!s.days||!s.days[k]||!s.subjects)return '';"
-            + "var sub=s.subjects[3];var e=s.days[k].e[sub.id];return e&&e.t?e.t:'';})()";
+    /** True when the visible subject panel holds a task with the marker text. */
+    private static boolean panelHasTask(WebView webView) throws Exception {
+        return eval(webView, "document.querySelector('#panel').innerText").contains(TEXT);
+    }
 
     private static WebView launchAndWaitForPage(ActivityScenario<MainActivity> scenario) throws Exception {
         final AtomicReference<MainActivity> ref = new AtomicReference<MainActivity>();
@@ -86,9 +83,9 @@ public class PlannerTest {
         int cards = -1;
         for (int i = 0; i < 60 && cards < 6; i++) {
             SystemClock.sleep(500);
-            cards = evalInt(webView, "document.querySelectorAll('[data-today]').length");
+            cards = evalInt(webView, "document.querySelectorAll('[data-pick]').length");
         }
-        assertEquals("six subject cards on the today page", 6, cards);
+        assertEquals("six subject cards on the home screen", 6, cards);
         return webView;
     }
 
@@ -108,50 +105,48 @@ public class PlannerTest {
     }
 
     @Test
-    public void writesTodayEntry() throws Exception {
+    public void plansATask() throws Exception {
         ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class);
         WebView webView = launchAndWaitForPage(scenario);
 
-        // it is served from the APK, in Arabic, right to left, with the bundled font
+        // served from the APK, in Arabic, right to left, with the bundled font
         assertEquals("https://appassets.androidplatform.net", stripQuotes(eval(webView, "location.origin")));
         assertEquals("rtl", stripQuotes(eval(webView, "getComputedStyle(document.body).direction")));
         assertEquals("true", stripQuotes(eval(webView, "String(document.fonts.check('16px PlexArabic'))")));
-        assertEquals("6", stripQuotes(eval(webView, "String(document.querySelectorAll('[data-today]').length)")));
-        screenshot("app-01-today");
+        screenshot("app-01-home");
 
-        // tap the chemistry card, type today's plan, save
-        assertEquals("1", stripQuotes(eval(webView,
-                "(function(){document.querySelectorAll('[data-today]')[3].click();return 1;})()")));
+        // pick chemistry (fourth subject card), then plan a task in it
+        eval(webView, "(function(){document.querySelectorAll('[data-pick]')[3].click();return 1;})()");
+        SystemClock.sleep(400);
+        eval(webView, "(function(){document.querySelector('#panel [data-add-task]').click();return 1;})()");
 
         String open = "false";
         for (int i = 0; i < 25 && !"true".equals(open); i++) {
             SystemClock.sleep(200);
             open = stripQuotes(eval(webView, "String(document.getElementById('sheet').classList.contains('on'))"));
         }
-        assertEquals("the entry sheet opened", "true", open);
+        assertEquals("the task sheet opened", "true", open);
 
-        eval(webView, "(function(){var ta=document.getElementById('ta');ta.value='" + TEXT + "';"
-                + "ta.dispatchEvent(new Event('input',{bubbles:true}));return 1;})()");
+        eval(webView, "(function(){var t=document.getElementById('t-title');t.value='" + TEXT + "';"
+                + "t.dispatchEvent(new Event('input',{bubbles:true}));return 1;})()");
         SystemClock.sleep(300);
-        screenshot("app-02-entry-sheet");
+        screenshot("app-02-task-sheet");
+        eval(webView, "(function(){document.getElementById('t-save').click();return 1;})()");
+        SystemClock.sleep(900);
 
-        eval(webView, "(function(){document.getElementById('save').click();return 1;})()");
-        SystemClock.sleep(800);
+        assertTrue("the task row appeared in the subject panel", panelHasTask(webView));
 
-        assertEquals("entry saved in the page state", TEXT, stripQuotes(eval(webView, STORED_TODAY)));
-        assertTrue("card shows what was written", eval(webView, "document.body.innerText").contains(TEXT));
-
-        // the durable native copy exists and carries the same entry
+        // the durable native copy exists and carries the same text
         File store = new File(InstrumentationRegistry.getInstrumentation()
                 .getTargetContext().getFilesDir(), "planner.json");
         assertTrue("native store written", store.exists() && store.length() > 100);
-        screenshot("app-03-saved");
+        screenshot("app-03-planned");
 
         scenario.close();
     }
 
     @Test
-    public void entrySurvivesRestart() throws Exception {
+    public void taskSurvivesRestart() throws Exception {
         // fresh process: the previous instrumentation run was force-stopped before this one started
         File store = new File(InstrumentationRegistry.getInstrumentation()
                 .getTargetContext().getFilesDir(), "planner.json");
@@ -160,16 +155,14 @@ public class PlannerTest {
         ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class);
         WebView webView = launchAndWaitForPage(scenario);
 
-        assertEquals("entry came back after the restart", TEXT, stripQuotes(eval(webView, STORED_TODAY)));
-        assertTrue("card shows yesterday's... today's entry after restart",
-                eval(webView, "document.body.innerText").contains(TEXT));
-
-        // and the app is still usable: open the subjects tab and read the progress line
-        eval(webView, "(function(){document.querySelector('[data-tab=subjects]').click();return 1;})()");
-        SystemClock.sleep(600);
-        String summary = eval(webView, "document.getElementById('s-sum').innerText");
-        assertTrue("progress summary rendered, got: " + summary, summary.contains("%"));
+        assertTrue("the planned task came back after the restart", panelHasTask(webView));
         screenshot("app-04-after-restart");
+
+        // and the other screens still render
+        eval(webView, "(function(){document.querySelector('[data-tab=stats]').click();return 1;})()");
+        SystemClock.sleep(600);
+        String ring = eval(webView, "document.querySelector('#ringcard2').innerText");
+        assertTrue("stats screen rendered, got: " + ring, ring.contains("%"));
 
         scenario.close();
     }

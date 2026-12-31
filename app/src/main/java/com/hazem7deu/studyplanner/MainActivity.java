@@ -56,7 +56,7 @@ public class MainActivity extends Activity {
         settings.setAllowContentAccess(false);
         settings.setTextZoom(100);
         webView.addJavascriptInterface(new Store(), "AndroidStore");
-        webView.setBackgroundColor(0xFF0B0E13);
+        webView.setBackgroundColor(0xFFF4F1FF);
         webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
         webView.setWebViewClient(new WebViewClientCompat() {
             @Override
@@ -66,7 +66,7 @@ public class MainActivity extends Activity {
         });
 
         FrameLayout root = new FrameLayout(this);
-        root.setBackgroundColor(0xFF0B0E13);
+        root.setBackgroundColor(0xFFF4F1FF);
         root.addView(webView, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         setContentView(root);

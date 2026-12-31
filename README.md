@@ -7,12 +7,14 @@ A small offline Android app for organising a study schedule, in Arabic (RTL), da
 
 ## What it does
 
-- **النهارده (today)** — six subject cards; tapping one opens a short entry for what you will do in
-  that subject today. Every day is kept, and past days are listed at the bottom of the page.
-- **المواد (subjects)** — each subject holds its chapters; a chapter's status cycles
-  not-started → in progress → done, and each subject shows its own progress plus an overall figure.
-  Subjects can be renamed, recoloured, added and deleted.
-- **الأسبوع (week)** — pick the subjects for each day of the week and add a short note.
+- **الرئيسية (home)** — subject cards with their icons and points, then the selected subject's tasks
+  for the chosen day: numbered rows with a time and a checkbox, a progress bar and a percentage.
+  Below: the day's completion ring, streak and average tiles, and a month calendar.
+- **المواد (subjects)** — every subject with all of its tasks, its own progress and points; subjects
+  and tasks can be added, renamed, recoloured and deleted.
+- **التقويم (calendar)** — a month grid with a dot on every day that has tasks; tapping a day lists
+  its tasks with their checkboxes.
+- **الإحصائيات (statistics)** — average completion, streak, totals, and a progress row per subject.
 
 ## How it is built
 

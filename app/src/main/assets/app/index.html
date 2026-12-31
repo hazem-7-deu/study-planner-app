@@ -755,6 +755,29 @@ body.setupmode .wrap{padding-bottom:40px}
 .perfect{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:12px;padding:10px 14px;border-radius:14px;background:linear-gradient(135deg,#F1ECFF,#FFF7E8);border:1px solid #E4DAFD;color:var(--purple);font-size:13px}
 .perfect .pi{display:grid;place-items:center;color:var(--amber)}
 
+/* subject presets + delete confirm */
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 4px}
+.chip{padding:8px 14px;border-radius:999px;background:var(--soft2);color:var(--purple);font-size:12.5px;font-weight:600;border:1.5px solid transparent}
+.chip.on{background:var(--soft);border-color:var(--purple)}
+.warnbox{background:#FFF4F4;border:1px solid #FBD9DC;border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;margin:4px 0 10px}
+.warnbox b{font-size:13px;color:#B4323F}
+.warnbox span{font-size:12px;color:var(--muted);line-height:1.6}
+
+/* the subjects that actually have tasks on the selected day */
+.daysubs{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.daysubs .dsub{display:flex;align-items:center;gap:7px;padding:7px 11px;border-radius:14px;background:#FBFAFF;border:1.5px solid var(--line);font-size:12px}
+.daysubs .dsub .ds-ic{display:grid;place-items:center;width:20px;height:20px}
+.daysubs .dsub b{font-size:12px;font-weight:600}
+.daysubs .dsub .ds-n{min-width:18px;height:18px;border-radius:9px;background:var(--soft);color:var(--purple);font-size:10.5px;font-weight:700;display:grid;place-items:center;padding:0 5px}
+.daysubs .dsub.on{border-color:var(--purple);background:#F6F2FF;box-shadow:0 6px 14px rgba(108,76,241,.14)}
+.daysubs .dsub.on .ds-n{background:var(--purple);color:#fff}
+
+/* the wrong answer he picked, kept with the mistake */
+.qwrong{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:0 10px 9px;font-size:11.5px}
+.qwrong .qw-l{color:var(--muted2)}
+.qwrong .qw-a{color:#D8434F;font-weight:600}
+.qwrong .qw-r{color:var(--green);font-weight:600}
+
 </style>
 </head>
 <body>
@@ -938,7 +961,7 @@ body.setupmode .wrap{padding-bottom:40px}
 "use strict";
 
 var KEY="studyplanner.v2", OLDKEY="studyplanner.v1";
-var ICONS=["book","globe","atom","flask","leaf","flag","pen","calc"];
+var ICONS=["book","globe","atom","flask","leaf","rock","flag","pen","calc"];
 var COLORS=["#6C4CF1","#2AA5F0","#22B573","#F0A93C","#EF5B6B","#8B6CF6","#00B3A4","#E0653F"];
 var SEED=[
   {name:"عربي",   icon:"book",  color:"#F0A93C"},
@@ -946,7 +969,18 @@ var SEED=[
   {name:"فيزياء", icon:"atom",  color:"#8B6CF6"},
   {name:"كيمياء", icon:"flask", color:"#22B573"},
   {name:"أحياء",  icon:"leaf",  color:"#3AA76D"},
-  {name:"ألماني", icon:"flag",  color:"#EF5B6B"}
+  {name:"جيولوجيا",icon:"rock", color:"#B4763C"}
+];
+var SUBJ_PRESETS=[
+  {name:"ألماني", icon:"flag",  color:"#EF5B6B"},
+  {name:"فرنساوي",icon:"globe", color:"#2AA5F0"},
+  {name:"ماث",    icon:"calc",  color:"#00B3A4"},
+  {name:"عربي",   icon:"book",  color:"#F0A93C"},
+  {name:"إنجليزي",icon:"globe", color:"#2AA5F0"},
+  {name:"فيزياء", icon:"atom",  color:"#8B6CF6"},
+  {name:"كيمياء", icon:"flask", color:"#22B573"},
+  {name:"أحياء",  icon:"leaf",  color:"#3AA76D"},
+  {name:"جيولوجيا",icon:"rock", color:"#B4763C"}
 ];
 var WD=["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
 var MONTHS=["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
@@ -967,6 +1001,7 @@ var ICON_PATHS={
   atom:'<circle cx="12" cy="12" r="1.7"/><ellipse cx="12" cy="12" rx="9" ry="3.9" transform="rotate(45 12 12)"/><ellipse cx="12" cy="12" rx="9" ry="3.9" transform="rotate(-45 12 12)"/>',
   flask:'<path d="M9.5 3h5"/><path d="M10 3v6.2l-4.7 8A2 2 0 0 0 7 20.5h10a2 2 0 0 0 1.7-3.3L14 9.2V3"/><path d="M7.4 15h9.2"/>',
   leaf:'<path d="M4.5 19.5c0-8.3 5.6-14.4 15-14.4 0 10.2-6 15.4-13 14.4"/><path d="M4.5 19.5c3-5.2 6.4-8.6 11-10.6"/>',
+  rock:'<path d="M3.6 18.4 9.2 7.6a1.6 1.6 0 0 1 2.9 0l2.3 4.6 1.9-3a1.5 1.5 0 0 1 2.6 0l3.5 9.2z"/><path d="M8.6 18.4l3-5.6"/>',
   flag:'<path d="M6 21V4"/><path d="M6 4h11l-2.2 4L17 12H6"/>',
   pen:'<path d="M4 20l4.2-1L19 8.2a2.1 2.1 0 0 0-3-3L5.2 16z"/>',
   calc:'<rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 7.5h7M8.5 12h1.5M13.5 12H15M8.5 16h1.5M13.5 16H15"/>',
@@ -1051,7 +1086,8 @@ function pointsLabel(n){
   if(!n) return "0 نقطة";
   if(n===1) return "نقطة واحدة";
   if(n===2) return "نقطتان";
-  return n<=10 ? n+" نقاط" : n+" نقطة";
+  if(n<=10) return n+" نقاط";
+  return n+" نقطة";
 }
 function totalTasks(){ var n=0; state.subjects.forEach(function(s){ n+=(s.tasks||[]).length; }); return n; }
 function pctOf(s){ var n=(s.tasks||[]).length; return n?Math.round(doneCount(s)*100/n):0; }
@@ -1153,7 +1189,18 @@ function renderPanel(){
     + '<div class="tasks">'+(rows||'<div class="empty2">لسه مفيش مهام لـ'+esc(s.name)+' في اليوم ده. أضف أول مهمة وابدأ.</div>')+'</div>'
     + '<div class="p2foot"><button class="primary" data-add-task="'+s.id+'">+ أضف مهمة</button>'
     +   ((s.tasks||[]).length?'<button class="ghost" data-all-tasks="'+s.id+'">كل مهام المادة ('+s.tasks.length+')</button>':'')
-    + '</div></div>'
+    + '</div>'
+    + (function(){
+        var ds=state.subjects.filter(function(x){ return tasksOn(x, view.date).length>0; });
+        if(!ds.length) return '';
+        return '<div class="daysubs">'+ds.map(function(x){
+          var n=tasksOn(x, view.date).length;
+          return '<button class="dsub'+(x.id===state.selected?" on":"")+'" data-pick="'+x.id+'">'
+            + '<span class="ds-ic">'+subjectSymbol(x.name,20)+'</span>'
+            + '<b>'+esc(x.name)+'</b><span class="ds-n">'+n+'</span></button>';
+        }).join("")+'</div>';
+      })()
+    + '</div>'
     + '<div class="pillu">'+planIllustration()+'</div>';
 }
 
@@ -1228,6 +1275,7 @@ var SUBJ_SYMBOLS={
   atom:'<g fill="none" stroke="#7C5CF0" stroke-width="2.4"><ellipse cx="24" cy="24" rx="15" ry="6.2" transform="rotate(-30 24 24)"/><ellipse cx="24" cy="24" rx="15" ry="6.2" transform="rotate(30 24 24)"/><ellipse cx="24" cy="24" rx="6.2" ry="15"/></g><circle cx="24" cy="24" r="5" fill="#6C4CF1"/><circle cx="22.2" cy="22.2" r="1.6" fill="#CBB9FF"/><circle cx="36.4" cy="16.6" r="2.6" fill="#2AA5F0"/><circle cx="11.6" cy="31.4" r="2.6" fill="#2AA5F0"/>',
   flask:'<defs><clipPath id="sym-fl"><path d="M19 10h10v10.4l8.4 13.9c1.5 2.5-.3 5.4-3.2 5.4H13.8c-2.9 0-4.7-2.9-3.2-5.4L19 20.4z"/></clipPath></defs><path d="M19 10h10v10.4l8.4 13.9c1.5 2.5-.3 5.4-3.2 5.4H13.8c-2.9 0-4.7-2.9-3.2-5.4L19 20.4z" fill="#EAF3F8" stroke="#B7CFDD" stroke-width="1.4"/><g clip-path="url(#sym-fl)"><path d="M7 28.6h34v13H7z" fill="#2FBF7A"/><path d="M7 28.6h34v2.8H7z" fill="#5FD79E"/></g><rect x="17.4" y="8.4" width="13.2" height="3.2" rx="1.6" fill="#CFE0EA"/><circle cx="20.6" cy="33.4" r="1.8" fill="#FFFFFF" opacity=".75"/><circle cx="27.6" cy="35.8" r="1.2" fill="#FFFFFF" opacity=".7"/>',
   leaf:'<path d="M38.8 11.4c.7 15.8-8.6 25.8-21.2 25.8-2.4 0-4.3-.6-5.7-1.7 1.1-12.6 10.8-24.1 26.9-24.1z" fill="#3BBE7C"/><path d="M12.4 35.6c4-9.8 11.8-17 22.4-20.8" stroke="#1E8F55" stroke-width="1.8" stroke-linecap="round" fill="none"/><g stroke="#1E8F55" stroke-width="1.2" stroke-linecap="round" opacity=".8" fill="none"><path d="M18.4 29.6c1.6-.2 3.2-1 4.6-2.4M22.6 25.4c1.8.1 3.4-.6 4.8-2M26.8 21.2c1.8.2 3.4-.4 4.8-1.8"/></g>',
+  rock:'<path d="M8.6 36.2 17.4 18a2.6 2.6 0 0 1 4.7 0l3.6 7.3 2.9-4.6a2.5 2.5 0 0 1 4.3 0l7.2 15.5z" fill="#B4763C"/><path d="M17.4 18a2.6 2.6 0 0 1 4.7 0l3.6 7.3-3.4 3-4.2-4.2-3.6 7.1z" fill="#D39A62"/><path d="M27.9 25.3 25 20.7a2.5 2.5 0 0 1 4.3 0l2.4 5.2z" fill="#E3B27F"/>',
   de:'<defs><clipPath id="sym-de"><rect x="6" y="12" width="36" height="24" rx="4"/></clipPath></defs><g clip-path="url(#sym-de)"><rect x="6" y="12" width="36" height="8" fill="#23262E"/><rect x="6" y="20" width="36" height="8" fill="#DD2C2C"/><rect x="6" y="28" width="36" height="8" fill="#F2C230"/></g><rect x="6" y="12" width="36" height="24" rx="4" fill="none" stroke="#DCD6EE" stroke-width="1.2"/>'
 };
 function subjectSymbol(name,size){
@@ -1238,6 +1286,7 @@ function subjectSymbol(name,size){
   else if(/كيم/.test(n)) k="flask";
   else if(/أحي|احي/.test(n)) k="leaf";
   else if(/ألمان|المان/.test(n)) k="de";
+  else if(/جيولوج|جيول/.test(n)) k="rock";
   var s=size||46;
   return '<svg class="symsvg" viewBox="0 0 48 48" width="'+s+'" height="'+s+'" style="width:'+s+'px;height:'+s+'px;display:block">'+(SUBJ_SYMBOLS[k]||SUBJ_SYMBOLS.book)+'</svg>';
 }
@@ -1271,10 +1320,11 @@ var quiz=null, quizReturn="bank";
 
 function normName(s){ return String(s==null?"":s).replace(/[\s\u0640\u200e\u200f]+/g," ").trim(); }
 function countLabel(n){
-  if(!n) return "مفيش";
+  if(!n) return "مفيش أسئلة";
   if(n===1) return "سؤال واحد";
-  if(n===2) return "سؤالين";
-  return n<=10 ? n+" أسئلة" : n+" سؤال";
+  if(n===2) return "سؤالان";
+  if(n<=10) return n+" أسئلة";
+  return n+" سؤالًا";
 }
 function loadBank(){
   var raw="", ns=nativeStore(), o=null;
@@ -1325,6 +1375,14 @@ function squaresHTML(mode){
       + '</button>';
   }).join("")+'</div>';
 }
+function wrongLineHTML(q){
+  var r=recOf(q.id);
+  if(!r || r.a===null || r.a===undefined || !q.choices || !q.choices[r.a]) return '';
+  return '<div class="qwrong"><span class="qw-l">إجابتك</span>'
+    + '<b class="qw-a" dir="auto">'+esc(q.choices[r.a])+'</b>'
+    + '<span class="qw-l">والصح</span>'
+    + '<b class="qw-r" dir="auto">'+esc(q.choices[q.correct])+'</b></div>';
+}
 function qRowHTML(q,kind){
   var badge = kind==="skip" ? '<span class="bdg sk">متخطى</span>'
             : (kind==="wrong" ? '<span class="bdg no">غلط</span>' : '');
@@ -1337,6 +1395,7 @@ function qRowHTML(q,kind){
     +   '<span class="m">'+(q.section?'<span>'+esc(q.section)+'</span>':'')+badge+'</span>'
     + '</button>'
     + '<button class="redo" data-resolve="'+q.id+'">'+iconSVG("pen",13)+'<span>حل مرة أخرى</span></button>'
+    + (kind==="wrong"?wrongLineHTML(q):'')
     + '</div>';
 }
 
@@ -1503,7 +1562,7 @@ function renderQuizDone(){
       '<div class="head"><div class="who"><div class="hi">'+esc(quiz.subject||"")+'</div><h1>النتيجة والإجابات</h1></div></div>'
     + '<div class="qcard" style="text-align:center">'
     +   '<div class="doneic">'+iconSVG("check",26)+'</div>'
-    +   '<h3 style="font-size:17px;margin-top:10px">خلّصت '+total+' سؤال</h3>'
+    +   '<h3 style="font-size:17px;margin-top:10px">خلّصت '+countLabel(total)+'</h3>'
     +   '<div class="tiles" style="margin-top:14px">'
     +     '<div class="tile"><b style="color:var(--green)">'+r.right+'</b><span>صح</span></div>'
     +     '<div class="tile"><b style="color:#E0505F">'+r.wrong+'</b><span>غلط</span></div>'
@@ -1513,7 +1572,7 @@ function renderQuizDone(){
     +     (r.wrong?'<button class="btn primary" data-goto="wrong">راجع أخطائي</button>':'')
     +   '</div>'
     + '</div>'
-    + '<div class="sec"><div class="sec-head"><h2>الأسئلة والإجابات</h2><span class="hint">'+total+' سؤال</span></div>'
+    + '<div class="sec"><div class="sec-head"><h2>الأسئلة والإجابات</h2><span class="hint">'+countLabel(total)+'</span></div>'
     +   rows + '</div>';
 }
 function submitAnswer(){
@@ -1525,7 +1584,7 @@ function submitAnswer(){
     save(); advanceQuiz(); return;
   }
   var ok=quiz.picked===q.correct, prev=recOf(q.id)||{};
-  state.quiz[q.id]={s:ok?"correct":"wrong", at:todayKey(), n:(prev.n||0)+1};
+  state.quiz[q.id]={s:ok?"correct":"wrong", at:todayKey(), n:(prev.n||0)+1, a:(ok?null:quiz.picked)};
   quiz.answers[quiz.i]=quiz.picked;
   if(ok) quiz.result.right++; else quiz.result.wrong++;
   save(); advanceQuiz();
@@ -1780,6 +1839,10 @@ function openSubjectSheet(sid){
     '<div class="sh-head"><h3>'+(editing?"تعديل المادة":"مادة جديدة")+'</h3></div>'
     + '<div class="label">الاسم</div>'
     + '<div class="field"><input id="s-name" type="text" placeholder="مثال: جيولوجيا" value="'+(editing?esc(s.name):"")+'"></div>'
+    + (editing?'':'<div class="label">اقتراحات</div><div class="chips" id="s-chips">'
+        + SUBJ_PRESETS.filter(function(x){ return !state.subjects.some(function(y){ return normName(y.name)===x.name; }); })
+            .map(function(x){ return '<button class="chip" data-preset="'+x.name+'" data-icon="'+x.icon+'" data-color="'+x.color+'">'+x.name+'</button>'; }).join("")
+        + '</div>')
     + '<div class="label">الأيقونة</div>'
     + '<div class="icons" id="s-icons">'+ICONS.map(function(i){ return '<button data-icon="'+i+'" class="'+(i===pickedIcon?"on":"")+'">'+iconSVG(i,22)+'</button>'; }).join("")+'</div>'
     + '<div class="label">اللون</div>'
@@ -1789,6 +1852,16 @@ function openSubjectSheet(sid){
     + '<button class="btn primary" id="s-save">حفظ</button></div>',
     {focus:"#s-name"}
   );
+  var chips=el("s-chips");
+  if(chips) chips.addEventListener("click",function(ev){
+    var b=ev.target.closest("[data-preset]"); if(!b) return;
+    el("s-name").value=b.getAttribute("data-preset");
+    pickedIcon=b.getAttribute("data-icon")||pickedIcon;
+    pickedColor=b.getAttribute("data-color")||pickedColor;
+    [].forEach.call(document.querySelectorAll("#s-icons [data-icon]"),function(c){ c.classList.toggle("on",c.getAttribute("data-icon")===pickedIcon); });
+    [].forEach.call(document.querySelectorAll("#s-colors [data-color]"),function(c){ c.classList.toggle("on",c.getAttribute("data-color")===pickedColor); });
+    [].forEach.call(this.querySelectorAll(".chip"),function(c){ c.classList.toggle("on",c===b); });
+  });
   el("s-icons").addEventListener("click",function(ev){
     var b=ev.target.closest("[data-icon]"); if(!b) return;
     pickedIcon=b.getAttribute("data-icon");
@@ -1811,10 +1884,22 @@ function openSubjectSheet(sid){
   });
   if(editing){
     el("s-del").addEventListener("click",function(){
-      state.subjects=state.subjects.filter(function(x){ return x.id!==s.id; });
-      if(!state.subjects.length){ state=fresh(); }
-      if(!subj(state.selected)) state.selected=state.subjects[0].id;
-      save(); closeSheet(); renderAll(); toast("تم مسح المادة");
+      var n=(s.tasks||[]).length;
+      var doneN=(s.tasks||[]).filter(function(t){ return t.done; }).length;
+      openSheet('<div class="sh-head"><h3>مسح '+esc(s.name)+'؟</h3></div>'
+        + '<div class="warnbox">'
+        + '<b>'+(n?('هيتمسح معاها '+countLabel(n)+' ومهامها كلها.'):'المادة دي مفيش عليها مهام.')+'</b>'
+        + (n?('<span>'+(doneN?('منهم '+doneN+' خلصت. '):'')+'لو مسحت المادة، المهام والنقاط بتاعتها بتروح ومش هترجع.</span>'):'')
+        + '</div>'
+        + '<div class="btns"><button class="btn" id="del-no">لا، رجعني</button>'
+        + '<button class="btn danger" id="del-yes">امسح المادة</button></div>');
+      el("del-no").addEventListener("click",function(){ closeSheet(); });
+      el("del-yes").addEventListener("click",function(){
+        state.subjects=state.subjects.filter(function(x){ return x.id!==s.id; });
+        if(!state.subjects.length){ state=fresh(); }
+        if(!subj(state.selected)) state.selected=state.subjects[0].id;
+        save(); closeSheet(); renderAll(); toast("تم مسح المادة");
+      });
     });
   }
 }

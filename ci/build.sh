@@ -9,8 +9,18 @@
 # key, so the app's own startup signature check matches. The R8 mapping file is published too.
 set -euo pipefail
 
-APP_VERSION=1.4
+APP_VERSION=1.5
 TAG="v$APP_VERSION"
+
+# The keeper keystore comes from an Actions secret, never from the repo. Without it (a local run)
+# the build falls back to the runner's debug key, which is why the fingerprint is checked below.
+if [ -n "${KEYSTORE_B64:-}" ]; then
+  export KS_FILE="${RUNNER_TEMP:-/tmp}/release.jks"
+  printf '%s' "$KEYSTORE_B64" | base64 -d > "$KS_FILE"
+  echo "signing: keeper keystore"
+else
+  echo "signing: no keystore secret, runner debug key"
+fi
 APK_REL=app/build/outputs/apk/release/app-release.apk
 SIGNER=app/src/main/assets/app/signer.txt
 mkdir -p app/src/main/assets/app
@@ -44,6 +54,11 @@ cert_from_zip() {
 }
 
 cert_from_keystore() {
+  if [ -n "${KS_FILE:-}" ] && [ -f "$KS_FILE" ]; then
+    keytool -list -v -keystore "$KS_FILE" -storepass "$KS_PASS" -alias "${KS_ALIAS:-studyplanner}" 2>/dev/null \
+      | sed -n 's/.*SHA256: //p' | head -1 | norm
+    return
+  fi
   keytool -list -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey 2>/dev/null \
     | sed -n 's/.*SHA256: //p' | head -1 | norm
 }

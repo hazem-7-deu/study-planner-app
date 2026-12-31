@@ -10,9 +10,22 @@ android {
         applicationId 'com.hazem7deu.studyplanner'
         minSdk 21
         targetSdk 34
-        versionCode 5
-        versionName '1.4'
+        versionCode 6
+        versionName '1.5'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
+    }
+
+    signingConfigs {
+        // the keeper keystore arrives from an Actions secret at build time; it is never in the repo
+        release {
+            def ks = System.getenv('KS_FILE')
+            if (ks) {
+                storeFile file(ks)
+                storePassword System.getenv('KS_PASS')
+                keyAlias System.getenv('KS_ALIAS')
+                keyPassword System.getenv('KS_KEYPASS')
+            }
+        }
     }
 
     buildTypes {
@@ -22,7 +35,7 @@ android {
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
-            signingConfig signingConfigs.debug
+            signingConfig System.getenv('KS_FILE') ? signingConfigs.release : signingConfigs.debug
         }
         debug {
             minifyEnabled false

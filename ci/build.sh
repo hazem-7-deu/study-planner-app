@@ -31,6 +31,18 @@ cert_from_apk() {
   keytool -printcert -jarfile "$f" 2>/dev/null | sed -n 's/.*SHA256: //p' | head -1 | norm
 }
 
+# the certificate's own SHA-256, exactly what the app computes at startup:
+# sha256 over the DER bytes of the signing certificate, taken from the APK's v1 signature block
+cert_from_zip() {
+  local f="$1" entry pem sha
+  entry=$(unzip -Z1 "$f" 2>/dev/null | grep -m1 -E '^META-INF/.*\.(RSA|DSA|EC)$' || true)
+  [ -n "$entry" ] || return 0
+  pem=$(unzip -p "$f" "$entry" 2>/dev/null | openssl pkcs7 -inform DER -print_certs -outform PEM 2>/dev/null || true)
+  [ -n "$pem" ] || return 0
+  sha=$(printf '%s' "$pem" | openssl x509 -outform DER 2>/dev/null | openssl dgst -sha256 -hex 2>/dev/null | awk '{print $NF}')
+  printf '%s' "$sha"
+}
+
 cert_from_keystore() {
   keytool -list -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey 2>/dev/null \
     | sed -n 's/.*SHA256: //p' | head -1 | norm
@@ -47,18 +59,21 @@ if [ -n "$MERGED" ] && [ -f "$MERGED" ]; then
 fi
 
 ls -l "$APK_REL" || true
+FROM_ZIP=$(cert_from_zip "$APK_REL" || true)
+echo "cert from zip: '${FROM_ZIP}'"
 FROM_APK=$(cert_from_apk "$APK_REL" || true)
 FROM_KS=$(cert_from_keystore || true)
 echo "cert from apk: '${FROM_APK}'"
 echo "cert from keystore: '${FROM_KS}'"
-CERT="${FROM_APK:-$FROM_KS}"
+CERT="${FROM_ZIP:-${FROM_APK:-$FROM_KS}}"
 if [ -z "$CERT" ]; then echo "no signing certificate found"; exit 1; fi
 printf '%s' "$CERT" > "$SIGNER"
 test -s "$SIGNER" || { echo "empty signer file"; exit 1; }
 echo "signer=$(cat "$SIGNER")"
 
 gradle :app:assembleRelease --no-daemon --stacktrace
-NOW=$(cert_from_apk "$APK_REL" || true)
+NOW=$(cert_from_zip "$APK_REL" || true)
+[ -n "$NOW" ] || NOW=$(cert_from_apk "$APK_REL" || true)
 [ -n "$NOW" ] || NOW=$(cert_from_keystore || true)
 [ "$NOW" = "$(cat "$SIGNER")" ] || { echo "signature changed between the two passes"; exit 1; }
 

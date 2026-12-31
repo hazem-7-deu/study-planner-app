@@ -867,6 +867,20 @@ body.setupmode .wrap{padding-bottom:40px}
 .ptile .nm{font-size:12px;font-weight:700}
 .ptile:active{transform:scale(.98)}
 
+/* one subject: the two lists */
+.subhead{display:flex;align-items:center;gap:10px;margin:8px 2px 0}
+.subhead .back{width:38px;height:38px;border-radius:13px;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;color:var(--ink);box-shadow:var(--shadow-sm);flex:none}
+.subhead .ph{width:46px;height:46px;border-radius:15px;overflow:hidden;background:var(--soft);display:grid;place-items:center;flex:none}
+.subhead .ph img{width:100%;height:100%;object-fit:cover;display:block}
+.subhead-t{display:flex;flex-direction:column;gap:2px;min-width:0;text-align:start}
+.subhead-t b{font-size:17px;line-height:1.3}
+.subhead-t i{font-size:11.5px;color:var(--muted2);font-style:normal}
+.xrow{width:100%;display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:8px;box-shadow:var(--shadow-sm);text-align:start}
+.xrow .xr-t{flex:1;min-width:0;font-size:14px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.xrow .xr-m{font-size:11.5px;color:var(--muted);background:var(--soft);border-radius:999px;padding:3px 9px;flex:none}
+.xrow .xr-go{color:var(--muted2);display:grid;place-items:center;flex:none}
+.xrow.off{opacity:.66}
+
 </style>
 </head>
 <body>
@@ -1976,8 +1990,62 @@ function qRowHTML(q,kind){
     + '</div>';
 }
 
+/* ---------------- one subject: the two lists ---------------- */
+var EXAMS_PER_SUBJECT=10;
+/* ministry sample exams live here once their papers are loaded: {"كيمياء":{1:["id",...],...}} */
+var EXAMS={};
+function examQuestions(name,n){
+  var e=EXAMS[normName(name)];
+  if(!e || !e[n]) return [];
+  return e[n].map(qById).filter(Boolean);
+}
+function arDigits(n){ return String(n).replace(/[0-9]/g,function(d){ return "٠١٢٣٤٥٦٧٨٩"[+d]; }); }
+function chevSVG(size){
+  return '<svg viewBox="0 0 24 24" width="'+(size||16)+'" height="'+(size||16)+'" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 6l-6 6 6 6"/></svg>';
+}
+function bankTitle(name){
+  var seen={}, keys=[];
+  qsForName(name).forEach(function(q){ if(q.section && !seen[q.section]){ seen[q.section]=1; keys.push(q.section); } });
+  return keys.length ? keys.join(" · ") : "";
+}
+function renderSubjectScreen(){
+  var name=view.bankSub, s=subjectByName(name);
+  if(!s){ view.bankSub=null; return renderBank(); }
+  var art=(s.photo||subjectPhoto(s.name)), qs=qsForName(name), html="";
+  html += '<div class="subhead">'
+    + '<button class="back" data-bank-back="1" aria-label="رجوع">'+chevSVG(18)+'</button>'
+    + '<span class="ph'+(art?" hasphoto":"")+'">'+subjectArt(s,46)+'</span>'
+    + '<div class="subhead-t"><b>'+esc(subjLabel(s.name))+'</b><i>'+(qs.length?countLabel(qs.length)+' في الأسئلة الإضافية':'لسه مفيش أسئلة')+'</i></div>'
+    + '</div>';
+
+  html += '<div class="sec" style="margin-top:16px">'
+    + '<div class="sec-head"><h2>الامتحانات الاسترشادية</h2><span class="hint">'+arDigits(EXAMS_PER_SUBJECT)+' امتحانات</span></div>';
+  for(var i=1;i<=EXAMS_PER_SUBJECT;i++){
+    var n=examQuestions(name,i).length;
+    html += '<button class="xrow'+(n?"":" off")+'" data-exam="'+i+'" data-exam-sub="'+esc(name)+'">'
+      +   '<span class="xr-t">امتحان '+i+'</span>'
+      +   '<span class="xr-m">'+(n?countLabel(n):'لسه')+'</span>'
+      +   '<span class="xr-go">'+chevSVG(16)+'</span>'
+      + '</button>';
+  }
+  html += '</div>';
+
+  html += '<div class="sec">'
+    + '<div class="sec-head"><h2>أسئلة إضافية بتاعتنا احنا</h2><span class="hint">'+(qs.length?countLabel(qs.length):"")+'</span></div>'
+    + '<button class="xrow'+(qs.length?"":" off")+'" data-addset="1" data-addset-sub="'+esc(name)+'">'
+    +   '<span class="xr-t">'+(bankTitle(name)?esc(bankTitle(name)):esc(subjLabel(s.name)))+'</span>'
+    +   '<span class="xr-m">'+(qs.length?countLabel(qs.length):'لسه')+'</span>'
+    +   '<span class="xr-go">'+chevSVG(16)+'</span>'
+    + '</button>'
+    + '</div>';
+
+  el("bank-body").innerHTML=html;
+  mathify(el("bank-body"));
+}
+
 /* ---------------- bank screen ---------------- */
 function renderBank(){
+  if(view.bankSub){ renderSubjectScreen(); return; }
   var total=bankAll().length, html="";
   var trials=0;
   if(trials && !trialHidden()){
@@ -2276,9 +2344,8 @@ document.addEventListener("click",function(ev){
   if(sq){
     var mode=sq.getAttribute("data-sq"), name=sq.getAttribute("data-sq-name");
     if(mode==="bank"){
-      var ids=qsForName(name).map(function(q){ return q.id; });
-      if(!ids.length){ toast("مفيش أسئلة في "+name+" لسه"); return; }
-      startQuiz(ids,name,"bank");
+      view.bankSub=name;
+      renderBank();
       return;
     }
     if(mode==="wrong"){
@@ -2289,6 +2356,26 @@ document.addEventListener("click",function(ev){
     var n2=listStarred(name).length;
     if(!n2){ toast("مفيش أسئلة مميزة في "+name+" لسه"); return; }
     view.starSub=(view.starSub===name?null:name); renderStar(); return;
+  }
+
+  if(t.closest("[data-bank-back]")){ view.bankSub=null; renderBank(); return; }
+
+  var exRow=t.closest("[data-exam]");
+  if(exRow){
+    var exSub=exRow.getAttribute("data-exam-sub"), exN=parseInt(exRow.getAttribute("data-exam"),10);
+    var exIds=examQuestions(exSub,exN).map(function(q){ return q.id; });
+    if(!exIds.length){ toast("الامتحان ده لسه فاضي، هيتحط قريب"); return; }
+    startQuiz(exIds,exSub+" · امتحان "+exN,"exam");
+    return;
+  }
+
+  var addRow=t.closest("[data-addset]");
+  if(addRow){
+    var adSub=addRow.getAttribute("data-addset-sub");
+    var adIds=qsForName(adSub).map(function(q){ return q.id; });
+    if(!adIds.length){ toast("مفيش أسئلة في "+adSub+" لسه"); return; }
+    startQuiz(adIds,adSub,"bank");
+    return;
   }
 
   var opt=t.closest("[data-opt]");

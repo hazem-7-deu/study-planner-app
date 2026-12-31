@@ -9,7 +9,7 @@
 # key, so the app's own startup signature check matches. The R8 mapping file is published too.
 set -euo pipefail
 
-APP_VERSION=2.5
+APP_VERSION=2.6
 TAG="v$APP_VERSION"
 
 # The keeper keystore comes from an Actions secret, never from the repo. Without it (a local run)

@@ -815,6 +815,26 @@ body.setupmode .wrap{padding-bottom:40px}
 .photorow .pickfield{flex:1}
 .photorow .mini{flex:none;padding:9px 12px;border-radius:12px;background:#F4F0FF;color:var(--purple);font-size:12px;font-weight:600}
 
+/* plain time control: hour, minute, ص/م, one button */
+.tlabel{font-size:11.5px;color:var(--muted2);font-weight:600;margin:10px 2px 6px}
+.tgrid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.tgrid.tap{grid-template-columns:repeat(2,1fr)}
+.tcell{min-height:44px;border-radius:13px;background:var(--soft2);color:var(--ink);font-size:15px;font-weight:600;display:grid;place-items:center}
+.tcell.on{background:linear-gradient(135deg,var(--purple),var(--purple2));color:#fff}
+.tprev{margin:14px 0 2px;text-align:center;font-size:14px;color:var(--muted)}
+.tprev b{font-size:17px;color:var(--purple);margin-inline-start:4px}
+/* long-press menu on a subject card */
+.menu{display:flex;flex-direction:column;gap:8px;margin:6px 0 4px}
+.mitem{padding:14px;border-radius:14px;background:var(--soft2);font-size:14px;font-weight:600;text-align:center;color:var(--purple)}
+.mitem.danger{background:#FFF1F2;color:#C93B47}
+/* trial questions banner */
+.trialbar{display:flex;align-items:center;gap:10px;margin:10px 0 0;padding:11px 12px;border-radius:16px;background:linear-gradient(135deg,#FFF7E8,#FBFAFF);border:1px solid #F4E2C2}
+.trialbar .tb-ic{flex:none;width:30px;height:30px;border-radius:10px;background:#fff;color:var(--amber);display:grid;place-items:center}
+.trialbar .tb-tx{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.45}
+.trialbar .tb-tx b{font-size:12.5px}
+.trialbar .tb-tx i{font-size:11px;color:var(--muted2);font-style:normal}
+.trialbar .tb-x{flex:none;padding:8px 12px;border-radius:11px;background:#fff;color:#B4763C;font-size:12px;font-weight:700;border:1px solid #F0DCB8}
+
 </style>
 </head>
 <body>
@@ -861,9 +881,7 @@ body.setupmode .wrap{padding-bottom:40px}
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8.6a6 6 0 1 0-12 0c0 5.2-2 6.7-2 6.7h16s-2-1.5-2-6.7z"/><path d="M13.7 19.2a2 2 0 0 1-3.4 0"/></svg>
             <span class="bdot"></span>
           </button>
-          <button class="hbtn" id="h-expand" aria-label="ملء الشاشة">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 4H4v5.5M14.5 4H20v5.5M20 14.5V20h-5.5M9.5 20H4v-5.5"/></svg>
-          </button>
+          
           <button class="gear" id="open-settings" aria-label="الإعدادات">
             <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 14.5a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.56V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.11-1.56 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.56-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.56-1.11 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34H9a1.7 1.7 0 0 0 1-1.56V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87V9a1.7 1.7 0 0 0 1.56 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
           </button>
@@ -994,7 +1012,171 @@ body.setupmode .wrap{padding-bottom:40px}
 <div id="backdrop"></div>
 <div id="sheet"><div class="sheet-in" id="sheet-in"></div></div>
 <div class="toast" id="toast"></div>
-<script>window.QUESTION_BANK={"version":1,"questions":[]};</script>
+<script>window.QUESTION_BANK={
+ "version": 1,
+ "questions": [
+  {
+   "id": "trial-chem-01",
+   "subject": "كيمياء",
+   "section": "تجريبي · العناصر الانتقالية",
+   "text": "Three alloys are named: an intermetallic compound with nickel, an aircraft-engine alloy with titanium, and a light spacecraft alloy with magnesium. Which element sits at the centre of all three, and which partners does the map name?",
+   "choices": [
+    "magnesium, with nickel, titanium and aluminium",
+    "titanium, with nickel, aluminium and magnesium",
+    "aluminium, with nickel, titanium and magnesium",
+    "nickel, with aluminium, titanium and magnesium"
+   ],
+   "correct": 2,
+   "why": "Ni3Al is the intermetallic, aluminium-titanium alloys are used in engines, and aluminium-magnesium alloys in spacecraft.",
+   "medium": "ar",
+   "trial": true
+  },
+  {
+   "id": "trial-chem-02",
+   "subject": "كيمياء",
+   "section": "تجريبي · العناصر الانتقالية",
+   "text": "Which element is found at the centre of this map: a coinage alloy with copper, a corrosion-resistant alloy with chromium, and an intermetallic compound with aluminium?",
+   "choices": [
+    "nickel",
+    "tin",
+    "zinc",
+    "iron"
+   ],
+   "correct": 0,
+   "why": "Copper-nickel is the coinage alloy, nickel-chromium resists corrosion, and Ni3Al is the intermetallic.",
+   "medium": "ar",
+   "trial": true
+  },
+  {
+   "id": "trial-chem-03",
+   "subject": "كيمياء",
+   "section": "تجريبي · العناصر الانتقالية",
+   "text": "A metal gives steel with carbon, stainless steel with chromium and nickel, and coinage alloys with copper. Which element is it?",
+   "choices": [
+    "chromium",
+    "nickel",
+    "iron",
+    "copper"
+   ],
+   "correct": 2,
+   "why": "Iron with carbon is steel, with chromium and nickel is stainless steel, and iron-nickel alloys are used in coinage.",
+   "medium": "ar",
+   "trial": true
+  },
+  {
+   "id": "trial-chem-04",
+   "subject": "كيمياء",
+   "section": "تجريبي · العناصر الانتقالية",
+   "text": "An alloy for aircraft frames, an intermetallic compound with nickel, and an alloy for surgical implants have one element as their base. Which element is it?",
+   "choices": [
+    "scandium",
+    "chromium",
+    "magnesium",
+    "titanium"
+   ],
+   "correct": 3,
+   "why": "Titanium-aluminium alloys are used in aircraft, TiNi is the intermetallic, and titanium is used in implants.",
+   "medium": "ar",
+   "trial": true
+  },
+  {
+   "id": "trial-chem-05",
+   "subject": "كيمياء",
+   "section": "تجريبي · العناصر الانتقالية",
+   "text": "Of the four elements listed, which one appears in all three of these alloys: a light spacecraft alloy with aluminium, an alloy with magnesium, and an intermetallic compound with aluminium?",
+   "choices": [
+    "scandium",
+    "copper",
+    "nickel",
+    "titanium"
+   ],
+   "correct": 0,
+   "why": "Scandium-aluminium alloys are the spacecraft ones, and ScAl is the intermetallic.",
+   "medium": "ar",
+   "trial": true
+  },
+  {
+   "id": "trial-chem-06",
+   "subject": "كيمياء",
+   "section": "تجريبي · العناصر الانتقالية",
+   "text": "Brass, bronze and a coinage alloy share one metal. Which element is it?",
+   "choices": [
+    "iron",
+    "aluminium",
+    "lead",
+    "copper"
+   ],
+   "correct": 3,
+   "why": "Brass is copper-zinc, bronze is copper-tin, and the coinage alloy is copper-nickel.",
+   "medium": "ar",
+   "trial": true
+  },
+  {
+   "id": "trial-chem-07",
+   "subject": "كيمياء",
+   "section": "تجريبي · العناصر الانتقالية",
+   "text": "A metal coats steel against corrosion, forms brass with copper, and forms a coinage alloy with copper. Which element is it?",
+   "choices": [
+    "nickel",
+    "chromium",
+    "zinc",
+    "tin"
+   ],
+   "correct": 2,
+   "why": "Brass is copper-zinc and galvanising coats steel with zinc.",
+   "medium": "ar",
+   "trial": true
+  },
+  {
+   "id": "trial-chem-08",
+   "subject": "كيمياء",
+   "section": "تجريبي · العناصر الانتقالية",
+   "text": "Three steels are described: one with 0.8% carbon, one with 18% chromium and 8% nickel, and one with silicon for transformer cores. Which element is the base of all three?",
+   "choices": [
+    "copper",
+    "aluminium",
+    "nickel",
+    "iron"
+   ],
+   "correct": 3,
+   "why": "Carbon steel, stainless steel and silicon steel all have iron as the base.",
+   "medium": "ar",
+   "trial": true
+  },
+  {
+   "id": "trial-chem-09",
+   "subject": "كيمياء",
+   "section": "تجريبي · العناصر الانتقالية",
+   "text": "Which element forms an intermetallic compound with aluminium, an aircraft alloy with magnesium, and a coinage alloy with copper?",
+   "choices": [
+    "zinc",
+    "nickel",
+    "scandium",
+    "titanium"
+   ],
+   "correct": 1,
+   "why": "Ni3Al, nickel-magnesium alloys and cupronickel all point to nickel.",
+   "medium": "ar",
+   "trial": true
+  },
+  {
+   "id": "trial-chem-10",
+   "subject": "كيمياء",
+   "section": "تجريبي · العناصر الانتقالية",
+   "text": "Bells, bearings and solder each use an alloy of one metal. Which element is it?",
+   "choices": [
+    "nickel",
+    "tin",
+    "zinc",
+    "aluminium"
+   ],
+   "correct": 1,
+   "why": "Bell metal is copper-tin, bearing metal is tin-antimony, and solder is tin-lead.",
+   "medium": "ar",
+   "trial": true
+  }
+ ]
+};</script>
 <script>
 (function(){
 "use strict";
@@ -1070,30 +1252,29 @@ function openTimePicker(cur, onDone){
   var h12=t.h24%12; if(h12===0) h12=12;
   var sel={h:h12, m:t.m, ap:ap};
   var hours="", mins="";
-  for(var i=1;i<=12;i++) hours+='<button class="pk'+(i===h12?" on":"")+'" data-h="'+i+'">'+i+'</button>';
-  for(var j=0;j<60;j+=5) mins+='<button class="pk'+(j===t.m?" on":"")+'" data-m="'+j+'">'+pad2(j)+'</button>';
-  openSheet('<div class="sh-head"><h3>الوقت</h3></div>'
-    + '<div class="pkrow">'
-    +   '<div class="pkcol" id="pk-h">'+hours+'</div>'
-    +   '<div class="pkcol" id="pk-m">'+mins+'</div>'
-    +   '<div class="pkcol pk-ap" id="pk-ap">'
-    +     '<button class="pk'+(ap===0?" on":"")+'" data-ap="0">ص</button>'
-    +     '<button class="pk'+(ap===1?" on":"")+'" data-ap="1">م</button>'
-    +   '</div>'
+  for(var i=1;i<=12;i++) hours+='<button class="tcell'+(i===h12?" on":"")+'" data-h="'+i+'">'+i+'</button>';
+  for(var j=0;j<60;j+=5) mins+='<button class="tcell'+(j===t.m?" on":"")+'" data-m="'+j+'">'+pad2(j)+'</button>';
+  openSheet('<div class="sh-head"><h3>وقت التنبيه</h3></div>'
+    + '<div class="tlabel">الساعة</div>'
+    + '<div class="tgrid" id="pk-h">'+hours+'</div>'
+    + '<div class="tlabel">الدقيقة</div>'
+    + '<div class="tgrid" id="pk-m">'+mins+'</div>'
+    + '<div class="tlabel">الصبح ولا بعد الضهر</div>'
+    + '<div class="tgrid tap" id="pk-ap">'
+    +   '<button class="tcell'+(ap===0?" on":"")+'" data-ap="0">ص</button>'
+    +   '<button class="tcell'+(ap===1?" on":"")+'" data-ap="1">م</button>'
     + '</div>'
-    + '<div class="pkprev" id="pk-prev">'+fmtTime(joinTime(h12,t.m,ap))+'</div>'
-    + '<div class="btns"><button class="btn" id="pk-cancel">إلغاء</button>'
-    +   '<button class="btn primary" id="pk-save">حفظ</button></div>');
+    + '<div class="tprev">هينبهك الساعة <b id="pk-prev">'+fmtTime(joinTime(h12,t.m,ap))+'</b></div>'
+    + '<div class="btns"><button class="btn primary" id="pk-save">واضح</button></div>');
   function refresh(){
     el("pk-prev").textContent = fmtTime(joinTime(sel.h, sel.m, sel.ap));
-    [].forEach.call(document.querySelectorAll("#pk-h .pk"),function(b){ b.classList.toggle("on", +b.getAttribute("data-h")===sel.h); });
-    [].forEach.call(document.querySelectorAll("#pk-m .pk"),function(b){ b.classList.toggle("on", +b.getAttribute("data-m")===sel.m); });
-    [].forEach.call(document.querySelectorAll("#pk-ap .pk"),function(b){ b.classList.toggle("on", +b.getAttribute("data-ap")===sel.ap); });
+    [].forEach.call(document.querySelectorAll("#pk-h .tcell"),function(b){ b.classList.toggle("on", +b.getAttribute("data-h")===sel.h); });
+    [].forEach.call(document.querySelectorAll("#pk-m .tcell"),function(b){ b.classList.toggle("on", +b.getAttribute("data-m")===sel.m); });
+    [].forEach.call(document.querySelectorAll("#pk-ap .tcell"),function(b){ b.classList.toggle("on", +b.getAttribute("data-ap")===sel.ap); });
   }
   el("pk-h").addEventListener("click",function(ev){ var b=ev.target.closest("[data-h]"); if(!b) return; sel.h=+b.getAttribute("data-h"); refresh(); });
   el("pk-m").addEventListener("click",function(ev){ var b=ev.target.closest("[data-m]"); if(!b) return; sel.m=+b.getAttribute("data-m"); refresh(); });
   el("pk-ap").addEventListener("click",function(ev){ var b=ev.target.closest("[data-ap]"); if(!b) return; sel.ap=+b.getAttribute("data-ap"); refresh(); });
-  el("pk-cancel").addEventListener("click",closeSheet);
   el("pk-save").addEventListener("click",function(){ var v=joinTime(sel.h,sel.m,sel.ap); closeSheet(); onDone(v); });
 }
 function openDatePicker(cur, onDone){
@@ -1203,6 +1384,7 @@ function load(){
     if(typeof o.name!=="string") o.name="";
     if(typeof o.updateDismissed!=="string") o.updateDismissed="";
     if(o.school!=="ar" && o.school!=="lang") o.school="lang";
+    o.trialOff=!!o.trialOff;
     if(typeof o.setupDone!=="boolean") o.setupDone=!!o.name;
     var ids={}; o.subjects.forEach(function(s){ ids[s.id]=1; if(ICONS.indexOf(s.icon)<0) s.icon="book"; });
     if(!o.selected||!ids[o.selected]) o.selected=o.subjects[0].id;
@@ -1385,7 +1567,9 @@ function calHTML(y,m,selKey,scope){
 /* ---------------- cartoon avatar portraits (3D-animated-film look, bundled as files) ----------------
    Eight faces in two rows: a1..a4 boys, a5..a8 girls. Same light, same background, same crop. */
 var AVATARS=[
+  {id:"p1",sex:"b"},{id:"p2",sex:"b"},{id:"p3",sex:"b"},{id:"p4",sex:"b"},
   {id:"a1",sex:"b"},{id:"a2",sex:"b"},{id:"a3",sex:"b"},{id:"a4",sex:"b"},
+  {id:"p5",sex:"g"},{id:"p6",sex:"g"},{id:"p7",sex:"g"},{id:"p8",sex:"g"},
   {id:"a5",sex:"g"},{id:"a6",sex:"g"},{id:"a7",sex:"g"},{id:"a8",sex:"g"}
 ];
 function avatarById(id){ for(var i=0;i<AVATARS.length;i++){ if(AVATARS[i].id===id) return AVATARS[i]; } return null; }
@@ -1511,7 +1695,10 @@ function loadBank(){
 }
 function bankAll(){ return BANK.questions; }
 function qById(id){ var a=bankAll(); for(var i=0;i<a.length;i++){ if(a[i].id===id) return a[i]; } return null; }
+function trialHidden(){ return !!state.trialOff; }
+function isTrial(q){ return !!q.trial; }
 function sameMedium(q){
+  if(q.trial && trialHidden()) return false;
   var m=q.medium;
   if(!m) return true;                       /* a question with no medium serves both schools */
   return m===(state.school==="ar"?"ar":"lang");
@@ -1579,6 +1766,12 @@ function qRowHTML(q,kind){
 /* ---------------- bank screen ---------------- */
 function renderBank(){
   var total=bankAll().length, html="";
+  var trials=bankAll().filter(isTrial).length;
+  if(trials && !trialHidden()){
+    html += '<div class="trialbar"><span class="tb-ic">'+iconSVG("list",18)+'</span>'
+      + '<span class="tb-tx"><b>أسئلة تجريبية</b><i>'+countLabel(trials)+' من الفصل الأول، عشان تجرب التطبيق. مش من مذكرتك.</i></span>'
+      + '<button class="tb-x" data-trial-off="1">شيلها</button></div>';
+  }
   if(!total){
     html += noteCard("list","البنك لسه فاضي",
       "مكان الأسئلة جاهز، بس لسه مفيش أسئلة متحطة فيه. أول ما تتحط هتلاقيها هنا مقسمة على المواد، وتحلها سؤال ورا سؤال.");
@@ -2005,7 +2198,7 @@ function openTaskSheet(sid, tid, keep){
   var kTime=(keep.time!==undefined?keep.time:(editing?(t.time||""):""));
   var kDate=(keep.date!==undefined?keep.date:(editing?t.date:view.date));
   openSheet(
-    '<div class="sh-head"><span class="ic" style="color:'+s.color+'">'+iconSVG(s.icon,19)+'</span><h3>'+(editing?"تعديل المهمة":"مهمة جديدة")+' · '+esc(s.name)+'</h3></div>'
+    '<div class="sh-head"><span class="ic">'+subjectSymbol(s.name,22)+'</span><h3>'+(editing?"تعديل المهمة":"مهمة جديدة")+' · '+esc(subjLabel(s.name))+'</h3></div>'
     + '<div class="label">هتعمل إيه؟</div>'
     + '<div class="field"><input id="t-title" type="text" placeholder="مثال: مراجعة الدرس الأول + حل مسائل" value="'+esc(kTitle)+'"></div>'
     + '<div class="row2"><div><div class="label">الوقت</div>'
@@ -2129,6 +2322,8 @@ function openSubjectSheet(sid){
   });
   if(editing){
     el("s-del").addEventListener("click",function(){
+      confirmDeleteSubject(s.id);
+      return;
       var n=(s.tasks||[]).length;
       var doneN=(s.tasks||[]).filter(function(t){ return t.done; }).length;
       openSheet('<div class="sh-head"><h3>مسح '+esc(s.name)+'؟</h3></div>'
@@ -2149,6 +2344,37 @@ function openSubjectSheet(sid){
   }
 }
 
+function confirmDeleteSubject(sid){
+  var s=subj(sid); if(!s) return;
+  var n=(s.tasks||[]).length;
+  var doneN=(s.tasks||[]).filter(function(t){ return t.done; }).length;
+  openSheet('<div class="sh-head"><h3>مسح '+esc(subjLabel(s.name))+'؟</h3></div>'
+    + '<div class="warnbox">'
+    + '<b>'+(n?('هيتمسح معاها '+countLabel(n)+' ومهامها كلها.'):'المادة دي مفيش عليها مهام.')+'</b>'
+    + (n?('<span>'+(doneN?('منهم '+doneN+' خلصت. '):'')+'لو مسحت المادة، المهام والنقاط بتاعتها بتروح ومش هترجع.</span>'):'')
+    + '</div>'
+    + '<div class="btns"><button class="btn" id="del-no">لا، رجعني</button>'
+    + '<button class="btn danger" id="del-yes">امسح المادة</button></div>');
+  el("del-no").addEventListener("click",function(){ closeSheet(); });
+  el("del-yes").addEventListener("click",function(){
+    state.subjects=state.subjects.filter(function(x){ return x.id!==s.id; });
+    if(!state.subjects.length){ state=fresh(); }
+    if(!subj(state.selected)) state.selected=state.subjects[0].id;
+    save(); closeSheet(); renderAll(); toast("تم مسح المادة");
+  });
+}
+function openSubjectMenu(sid){
+  var s=subj(sid); if(!s) return;
+  openSheet('<div class="sh-head"><span class="ic">'+subjectSymbol(s.name,24)+'</span><h3>'+esc(subjLabel(s.name))+'</h3></div>'
+    + '<div class="menu">'
+    + '<button class="mitem" id="m-photo">تغيير الصورة</button>'
+    + '<button class="mitem danger" id="m-del">مسح المادة</button>'
+    + '</div>'
+    + '<div class="btns"><button class="btn" id="m-close">إلغاء</button></div>');
+  el("m-photo").addEventListener("click",function(){ openSubjectSheet(sid); });
+  el("m-del").addEventListener("click",function(){ confirmDeleteSubject(sid); });
+  el("m-close").addEventListener("click",closeSheet);
+}
 function openAllTasks(sid){
   var s=subj(sid); if(!s) return;
   var list=(s.tasks||[]).slice().sort(function(a,b){ return (b.date||"").localeCompare(a.date||""); });
@@ -2158,7 +2384,7 @@ function openAllTasks(sid){
       + '<span style="display:block;font-size:11px;color:var(--muted2)">'+fmtShort(t.date)+(t.time?" · "+t.time:"")+'</span></button>'
       + '<button class="chk" data-toggle="'+t.id+'">✓</button></div>';
   }).join("");
-  openSheet('<div class="sh-head"><span class="ic" style="color:'+s.color+'">'+iconSVG(s.icon,19)+'</span><h3>كل مهام '+esc(s.name)+'</h3></div>'
+  openSheet('<div class="sh-head"><span class="ic">'+subjectSymbol(s.name,22)+'</span><h3>كل مهام '+esc(subjLabel(s.name))+'</h3></div>'
     + '<div class="dlist">'+(rows||'<div class="empty">مفيش مهام لسه.</div>')+'</div>'
     + '<div class="btns"><button class="btn" id="a-close">تمام</button></div>');
   el("a-close").addEventListener("click",closeSheet);
@@ -2285,6 +2511,7 @@ function renderAll(){ renderHome(); renderSubjects(); renderCalView(); renderSta
 /* ---------------- events ---------------- */
 document.addEventListener("click",function(ev){
   var t=ev.target;
+  if(lpFired && t.closest(".pcard")){ lpFired=false; ev.preventDefault(); ev.stopPropagation(); return; }
 
   var tab=t.closest("[data-tab]");
   if(tab){ setView(tab.getAttribute("data-tab")); return; }
@@ -2299,14 +2526,6 @@ document.addEventListener("click",function(ev){
   if(t.closest("#s-add")){ openSubjectSheet(null); return; }
   if(t.closest("#open-settings")){ openSettings(); return; }
   if(t.closest("#h-bell")){ toast("مفيش تنبيهات جديدة"); return; }
-  if(t.closest("#h-expand")){
-    try{
-      if(document.fullscreenElement){ document.exitFullscreen(); }
-      else if(document.documentElement.requestFullscreen){ document.documentElement.requestFullscreen(); }
-      else { toast("الشاشة الكاملة مش متاحة"); }
-    }catch(e){ toast("الشاشة الكاملة مش متاحة"); }
-    return;
-  }
 
   var calBtn=t.closest("[data-cal]");
   if(calBtn){
@@ -2409,6 +2628,28 @@ window.__updateAvailable=function(ver,url){
     }
   }catch(e){}
 })();
+
+var lpTimer=null, lpFired=false;
+function cardSubjectId(card){
+  if(!card) return "";
+  var id=card.getAttribute("data-pick");
+  if(id) return id;
+  var nm=card.getAttribute("data-sq-name");
+  if(nm){ var s=subjectByName(nm); return s?s.id:""; }
+  return "";
+}
+document.addEventListener("pointerdown",function(ev){
+  var card=ev.target.closest(".pcard");
+  if(!card) return;
+  var sid=cardSubjectId(card);
+  if(!sid) return;
+  lpFired=false;
+  clearTimeout(lpTimer);
+  lpTimer=setTimeout(function(){ lpFired=true; openSubjectMenu(sid); }, 550);
+},true);
+document.addEventListener("pointerup",function(){ clearTimeout(lpTimer); },true);
+document.addEventListener("pointercancel",function(){ clearTimeout(lpTimer); },true);
+document.addEventListener("pointermove",function(){ clearTimeout(lpTimer); },true);
 
 document.addEventListener("keydown",function(ev){
   if(ev.key!=="Enter") return;

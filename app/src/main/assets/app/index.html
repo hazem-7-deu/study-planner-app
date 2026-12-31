@@ -1268,7 +1268,7 @@ body.nums .wrap{padding-left:14px;padding-right:14px}
   .tab .icwrap{width:24px;height:24px;background:none}
   .tab svg{width:21px;height:21px}
   .tab.on{background:linear-gradient(135deg,var(--purple2),var(--purple));color:#fff;box-shadow:0 10px 22px rgba(108,76,241,.3)}
-  .wrap{max-width:1060px;margin:0;padding:0 26px 30px 216px}
+  .wrap{max-width:none;margin:0;padding:0 22px 30px 210px}
   body.quizmode .wrap{padding-left:216px}
   /* home */
   #strip{gap:14px}
@@ -1303,6 +1303,28 @@ body.nums .wrap{padding-left:14px;padding-right:14px}
   .plan2 .p2head h3{font-size:20px}
   .plan2 .task .ttl{font-size:16px}
   .plan2 .p2foot .primary{font-size:17px;min-height:64px}
+}
+
+/* ---------- 2.30: frames follow the picture, cards end where the content ends ---------- */
+.pcard{min-height:0 !important}
+.pcard .ph,
+#strip .pcard .ph,
+.cardsrow.subrow .pcard .ph,
+.cardsrow.subrow .pcard.big .ph{height:auto !important;aspect-ratio:4/3;background:var(--tint)}
+.pcard .ph img,
+.pcard .ph.hasphoto img,
+.cardsrow.subrow .pcard.big .ph img,
+.atph img,
+.athead .ph img,
+.ptile .pic img,
+.subhead .ph img{width:100%;height:100%;object-fit:contain !important;object-position:center !important;background:var(--tint)}
+@media (min-width:760px){
+  #strip{grid-template-columns:repeat(3,1fr);gap:16px}
+  .cardsrow.subrow .pcard .ph{aspect-ratio:4/3}
+  .cardsrow.subrow .pcard.big{padding:12px 12px 15px}
+}
+@media (min-width:1100px){
+  #strip{grid-template-columns:repeat(4,1fr)}
 }
 
 </style>
@@ -3497,6 +3519,12 @@ function openSettings(){
     +   '<button class="segbtn'+(themeMode()==="dark"?" on":"")+'" data-theme-set="dark">غامق</button>'
     + '</div>'
     + '<div class="dlist"><div class="ditem"><span class="subline">«تلقائي» بيمشي على وضع الموبايل: لو الموبايل على الوضع الليلي، التطبيق يبقى غامق لوحده.</span></div></div>'
+    + '<div class="label">نسخة احتياطية</div>'
+    + '<div class="dlist">'
+    + '<div class="ditem"><span class="nm">احفظ بياناتك في ملف</span><button class="chip" id="bk-export">حفظ ملف</button></div>'
+    + '<div class="ditem"><span class="nm">رجّع من ملف</span><button class="chip" id="bk-import">اختار ملف</button></div>'
+    + '<div class="ditem"><span class="subline">الملف فيه موادك ومهامك وملاحظاتك وإجاباتك. حطه في مكان تعرفه، ولو مسحت التطبيق ترجّعه بيه.</span></div>'
+    + '</div>'
     + notifySettingsHTML()
     + '<div class="dlist">'
     + '<div class="ditem"><span class="nm">التحديث</span><button class="chip" id="up-check">افحص دلوقتي</button></div>'
@@ -3506,6 +3534,19 @@ function openSettings(){
     + '<div class="ditem"><span class="nm">صور المواد</span></div>'
     + '<div class="ditem"><span class="subline">الأعلام الألماني والفرنساوي والإنجليزي مرسومة للتطبيق. صورة الأرض من ناسا (ملك عام)، الفرجار (ماث) CC BY-SA 3.0، الدفتر والمكتبة CC0. باقي الصور مختارة للتطبيق.</span></div>'
     + '<div class="btns"><button class="btn" id="x-close">تمام</button><button class="btn danger" id="x-reset">امسح كل البيانات</button></div>');
+  var bkE=el("bk-export"), bkI=el("bk-import");
+  if(bkE) bkE.addEventListener("click",function(){
+    try{
+      if(typeof AndroidApp!=="undefined" && AndroidApp && AndroidApp.exportData) AndroidApp.exportData(JSON.stringify(state));
+      else toast("الحفظ في ملف بيشتغل جوه التطبيق على الموبايل");
+    }catch(e){ toast("مقدرتش أحفظ الملف"); }
+  });
+  if(bkI) bkI.addEventListener("click",function(){
+    try{
+      if(typeof AndroidApp!=="undefined" && AndroidApp && AndroidApp.importData) AndroidApp.importData();
+      else toast("الرجوع من ملف بيشتغل جوه التطبيق على الموبايل");
+    }catch(e){ toast("مقدرتش أفتح الملف"); }
+  });
   [].forEach.call(document.querySelectorAll('#theme-seg [data-theme-set]'),function(b){
     b.addEventListener("click",function(){
       state.theme=b.getAttribute("data-theme-set");
@@ -3868,6 +3909,41 @@ loadBank();
 renderAll();
 if(!state.setupDone) setView("setup");
 save();
+/* ---------------- backup: import handoff from the native side ---------------- */
+var pendingImport=null;
+window.__toast=function(m){ try{ toast(m); }catch(e){} };
+window.__importPicked=function(text){
+  var o=null;
+  try{ o=JSON.parse(text); }catch(e){ toast("الملف ده مش نسخة من التطبيق"); return; }
+  if(!o || !o.subjects || !Array.isArray(o.subjects)){ toast("الملف ده مش نسخة من التطبيق"); return; }
+  var tasks=0; o.subjects.forEach(function(s){ tasks+=((s.tasks||[]).length); });
+  var notes=(o.notes||[]).length, subs=state.subjects.length;
+  pendingImport=o;
+  openSheet('<div class="sh-head"><h3>ترجّع النسخة دي؟</h3></div>'
+    + '<div class="dlist">'
+    + '<div class="ditem"><span class="subline">الملف فيه '+o.subjects.length+' مواد و'+tasks+' مهمة و'+notes+' ملاحظة.</span></div>'
+    + '<div class="ditem"><span class="subline">اللي عندك دلوقتي '+subs+' مواد. لو كمّلت، كل اللي عندك بيتبدل باللي في الملف، ومش بيرجع.</span></div>'
+    + '</div>'
+    + '<div class="btns"><button class="btn" id="imp-no">إلغاء</button>'
+    + '<button class="btn primary" id="imp-yes">رجّع النسخة</button></div>');
+  el("imp-no").addEventListener("click",function(){ pendingImport=null; closeSheet(); });
+  el("imp-yes").addEventListener("click",function(){
+    if(!pendingImport) return;
+    var o2=pendingImport; pendingImport=null;
+    if(!Array.isArray(o2.notes)) o2.notes=[];
+    o2.subjects.forEach(function(s){ if(!Array.isArray(s.tasks)) s.tasks=[]; });
+    if(!o2.quiz || typeof o2.quiz!=="object") o2.quiz={};
+    if(!o2.stars || typeof o2.stars!=="object") o2.stars={};
+    if(typeof o2.name!=="string") o2.name="";
+    if(o2.school!=="ar" && o2.school!=="lang") o2.school="lang";
+    if(o2.theme!=="light" && o2.theme!=="dark") o2.theme="auto";
+    if(!o2.keptPhotos || typeof o2.keptPhotos!=="object") o2.keptPhotos={};
+    o2.v=2; o2.setupDone=true;
+    state=o2;
+    if(!state.selected || !subj(state.selected)) state.selected=(state.subjects[0]||{}).id||null;
+    save(); closeSheet(); applyTheme(); renderAll(); toast("رجعت النسخة");
+  });
+};
 })();
 </script>
 </body>

@@ -214,6 +214,22 @@ public class MainActivity extends Activity {
         return url.startsWith("https://github.com/hazem-7-deu/study-planner-app/releases/");
     }
 
+    private static final int REQ_EXPORT = 9001;
+    private static final int REQ_IMPORT = 9002;
+    private String pendingExport = null;
+
+    /** A one-line message back to the page. */
+    private void toastJs(final String msg) {
+        if (webView == null) return;
+        final String js = "window.__toast&&window.__toast(" + org.json.JSONObject.quote(msg) + ")";
+        webView.post(new Runnable() {
+            @Override
+            public void run() {
+                webView.evaluateJavascript(js, null);
+            }
+        });
+    }
+
     public class AppBridge {
         /**
          * The system photo picker: it hands back one image and grants no storage or media
@@ -233,6 +249,35 @@ public class MainActivity extends Activity {
                 i.setType("image/*");
                 startActivityForResult(i, REQ_PHOTO);
             } catch (Exception ignored) {
+            }
+        }
+
+        /** Writes the planner state to a file the user picks, through the system save dialog. */
+        @JavascriptInterface
+        public void exportData(String json) {
+            try {
+                pendingExport = json;
+                Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                i.addCategory(Intent.CATEGORY_OPENABLE);
+                i.setType("application/json");
+                i.putExtra(Intent.EXTRA_TITLE, "study-planner-backup.json");
+                startActivityForResult(i, REQ_EXPORT);
+            } catch (Exception e) {
+                pendingExport = null;
+                toastJs("مقدرتش أفتح شاشة الحفظ");
+            }
+        }
+
+        /** Reads a backup file the user picks and hands the text back to the page. */
+        @JavascriptInterface
+        public void importData() {
+            try {
+                Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                i.addCategory(Intent.CATEGORY_OPENABLE);
+                i.setType("*/*");
+                startActivityForResult(i, REQ_IMPORT);
+            } catch (Exception e) {
+                toastJs("مقدرتش أفتح شاشة الملفات");
             }
         }
 
@@ -359,6 +404,48 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_EXPORT) {
+            if (resultCode == RESULT_OK && data != null && data.getData() != null && pendingExport != null) {
+                java.io.OutputStream os = null;
+                try {
+                    os = getContentResolver().openOutputStream(data.getData());
+                    if (os != null) {
+                        os.write(pendingExport.getBytes("UTF-8"));
+                        toastJs("النسخة اتحفظت");
+                    }
+                } catch (Exception e) {
+                    toastJs("مقدرتش أحفظ الملف");
+                } finally {
+                    if (os != null) { try { os.close(); } catch (Exception ignored) {} }
+                }
+            }
+            pendingExport = null;
+            return;
+        }
+        if (requestCode == REQ_IMPORT) {
+            if (resultCode != RESULT_OK || data == null || data.getData() == null) return;
+            InputStream in = null;
+            try {
+                in = getContentResolver().openInputStream(data.getData());
+                java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+                byte[] buf = new byte[8192];
+                int n;
+                while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
+                final String js = "window.__importPicked&&window.__importPicked("
+                        + org.json.JSONObject.quote(bo.toString("UTF-8")) + ")";
+                if (webView != null) webView.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        webView.evaluateJavascript(js, null);
+                    }
+                });
+            } catch (Exception e) {
+                toastJs("مقدرتش أقرا الملف");
+            } finally {
+                if (in != null) { try { in.close(); } catch (Exception ignored) {} }
+            }
+            return;
+        }
         if (requestCode != REQ_PHOTO || resultCode != RESULT_OK || data == null || data.getData() == null) return;
         InputStream in = null;
         try {

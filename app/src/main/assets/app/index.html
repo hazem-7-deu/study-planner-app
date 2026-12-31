@@ -1007,6 +1007,9 @@ body.nums .wrap{padding-left:14px;padding-right:14px}
   .cardsrow.subrow .pcard .nm{font-size:12.5px}
   .cardsrow.subrow .pcard .pts{font-size:10px;padding:2px 8px}
 }
+/* 2.16: an answered question number turns green, the current one stays purple */
+.qnbox .qnum.ans{background:#E4F6EC;color:#1B7F4B}
+.qnbox .qnum.ans.on{background:var(--purple);color:#fff;box-shadow:0 4px 10px rgba(108,76,241,.28)}
 
 </style>
 </head>
@@ -2281,7 +2284,8 @@ function renderQuiz(){
   }).join("");
   var numBox='<div class="qnbox" aria-label="أرقام الأسئلة">'+quiz.ids.map(function(id,idx){
       var a=quiz.answers[idx], blank=(a===null||a===undefined);
-      return '<button class="qnum'+(idx===quiz.i?" on":"")+((quiz.review&&blank)?" blank":"")+'" data-qjump="'+idx+'">'+(idx+1)+'</button>';
+      var rec=recOf(id), done=!blank || !!(rec && rec.a!==null && rec.a!==undefined);
+      return '<button class="qnum'+(idx===quiz.i?" on":"")+(done?" ans":"")+((quiz.review&&blank)?" blank":"")+'" data-qjump="'+idx+'">'+(idx+1)+'</button>';
     }).join("")+'</div>';
   el("quiz-body").innerHTML = numBox +
       '<div class="qtop">'

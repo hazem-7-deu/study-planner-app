@@ -1747,7 +1747,7 @@ function avRowHTML(sex,cur,size,attr){
   }).join("");
 }
 /* ---------------- question bank + quiz ---------------- */
-var APP_VERSION="2.3";
+var APP_VERSION="2.4";
 var BANK={version:1,questions:[]};
 /* one photograph per subject; a subject without one falls back to its icon */
 /* one drawn symbol per subject, in the same family as the reference's graphics */
@@ -1886,9 +1886,9 @@ function trialHidden(){ return !!state.trialOff; }
 function isTrial(q){ return !!q.trial; }
 function sameMedium(q){
   if(q.trial && trialHidden()) return false;
-  var m=q.medium;
-  if(!m) return true;                       /* a question with no medium serves both schools */
-  return m===(state.school==="ar"?"ar":"lang");
+  /* The bank holds his own material, which is Arabic-medium whatever his school type is.
+     Filtering by school type here hid every real question from a languages-school student. */
+  return true;
 }
 function qsForName(name){
   var n=normName(name);

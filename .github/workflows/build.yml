@@ -24,6 +24,10 @@ jobs:
         run: bash ci/build.sh
         env:
           GH_TOKEN: ${{ github.token }}
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.KS_PASS }}
+          KS_KEYPASS: ${{ secrets.KS_KEYPASS }}
+          KS_ALIAS: ${{ secrets.KS_ALIAS }}
       - uses: actions/upload-artifact@v4
         with:
           name: apk

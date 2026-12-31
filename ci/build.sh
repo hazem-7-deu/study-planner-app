@@ -9,7 +9,7 @@
 # key, so the app's own startup signature check matches. The R8 mapping file is published too.
 set -euo pipefail
 
-APP_VERSION=1.8
+APP_VERSION=1.9
 TAG="v$APP_VERSION"
 
 # The keeper keystore comes from an Actions secret, never from the repo. Without it (a local run)
@@ -68,7 +68,7 @@ gradle :app:assembleRelease --no-daemon --stacktrace
 # only these three permissions may reach the shipped APK
 MERGED=$(ls app/build/intermediates/merged_manifests/release/*/AndroidManifest.xml app/build/intermediates/merged_manifests/release/AndroidManifest.xml 2>/dev/null | head -1 || true)
 if [ -n "$MERGED" ] && [ -f "$MERGED" ]; then
-  BAD=$(grep -o 'android:name="android.permission.[A-Z_]*"' "$MERGED" | sort -u | grep -v -E 'POST_NOTIFICATIONS|RECEIVE_BOOT_COMPLETED|INTERNET' || true)
+  BAD=$(grep -o 'android:name="android.permission.[A-Z_]*"' "$MERGED" | sort -u | grep -v -E 'POST_NOTIFICATIONS|RECEIVE_BOOT_COMPLETED|INTERNET|REQUEST_INSTALL_PACKAGES' || true)
   if [ -n "$BAD" ]; then echo "unexpected permission in the merged manifest: $BAD"; exit 1; fi
   echo "permissions: $(grep -o 'android:name="android.permission.[A-Z_]*"' "$MERGED" | sort -u | tr '\n' ' ')"
 fi

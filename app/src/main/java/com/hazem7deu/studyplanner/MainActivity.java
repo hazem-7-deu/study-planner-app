@@ -234,6 +234,22 @@ public class MainActivity extends Activity {
         }
 
         /** The page pulls this on load in case the check landed before it was ready. */
+        /** Download the release inside the app and hand it to the system installer. */
+        @JavascriptInterface
+        public boolean installUpdate(String url) {
+            if (!Updater.canInstall(MainActivity.this)) {
+                Updater.askPermission(MainActivity.this);
+                return false;
+            }
+            Updater.start(MainActivity.this, webView, url);
+            return true;
+        }
+
+        @JavascriptInterface
+        public boolean canInstall() {
+            return Updater.canInstall(MainActivity.this);
+        }
+
         @JavascriptInterface
         public String pendingUpdate() {
             return Updates.pendingJson();

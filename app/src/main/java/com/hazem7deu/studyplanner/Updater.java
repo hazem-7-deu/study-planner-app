@@ -14,6 +14,8 @@ import android.os.Looper;
 import android.provider.Settings;
 import android.webkit.WebView;
 
+import androidx.core.content.FileProvider;
+
 import java.io.File;
 
 /**

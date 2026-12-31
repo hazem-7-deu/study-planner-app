@@ -1010,6 +1010,10 @@ body.nums .wrap{padding-left:14px;padding-right:14px}
 /* 2.16: an answered question number turns green, the current one stays purple */
 .qnbox .qnum.ans{background:#E4F6EC;color:#1B7F4B}
 .qnbox .qnum.ans.on{background:var(--purple);color:#fff;box-shadow:0 4px 10px rgba(108,76,241,.28)}
+/* 2.17: one set of navigator colours everywhere - neutral, green answered, purple current */
+.qnbox .qnum.blank{background:var(--soft2);color:var(--muted)}
+.qnbox .qnum.ans{background:#E4F6EC;color:#1B7F4B}
+.qnbox .qnum.on,.qnbox .qnum.ans.on,.qnbox .qnum.blank.on{background:var(--purple);color:#fff}
 
 </style>
 </head>
@@ -2285,7 +2289,7 @@ function renderQuiz(){
   var numBox='<div class="qnbox" aria-label="أرقام الأسئلة">'+quiz.ids.map(function(id,idx){
       var a=quiz.answers[idx], blank=(a===null||a===undefined);
       var rec=recOf(id), done=!blank || !!(rec && rec.a!==null && rec.a!==undefined);
-      return '<button class="qnum'+(idx===quiz.i?" on":"")+(done?" ans":"")+((quiz.review&&blank)?" blank":"")+'" data-qjump="'+idx+'">'+(idx+1)+'</button>';
+      return '<button class="qnum'+(idx===quiz.i?" on":"")+(done?" ans":"")+'" data-qjump="'+idx+'">'+(idx+1)+'</button>';
     }).join("")+'</div>';
   el("quiz-body").innerHTML = numBox +
       '<div class="qtop">'
@@ -2611,6 +2615,8 @@ document.addEventListener("click",function(ev){
   var opt=t.closest("[data-opt]");
   if(opt && quiz && !quiz.revealed){
     quiz.picked=parseInt(opt.getAttribute("data-opt"),10);
+    /* the pick counts straight away, so the navigator number turns green the moment he moves on */
+    quiz.answers[quiz.i]=quiz.picked;
     renderQuiz();
     return;
   }

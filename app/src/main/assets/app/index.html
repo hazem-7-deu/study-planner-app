@@ -1171,6 +1171,44 @@ body.nums .wrap{padding-left:14px;padding-right:14px}
   #note-list{grid-template-columns:1fr 1fr;gap:12px;align-items:start}
 }
 
+/* ---------- 2.25: the home column is one column now, and it uses the room ---------- */
+.homecols{display:block}
+@media (max-width:699px){
+  #strip{gap:12px}
+  #strip .pcard{min-height:auto;padding:10px 10px 13px;gap:7px;border-radius:20px}
+  #strip .pcard .ph{height:152px;border-radius:16px}
+  #strip .pcard .nm{font-size:15.5px}
+  .plan2 .pbody{padding:16px 15px 15px}
+  .empty2{padding:22px 14px;font-size:13px}
+}
+.plan2 .p2foot{gap:11px}
+.plan2 .p2foot .primary{min-height:58px;padding:18px;font-size:15.5px;border-radius:16px;letter-spacing:0}
+.plan2 .p2foot .primary:active{transform:scale(.985)}
+@media (min-width:600px) and (max-height:560px){
+  #strip .pcard .ph{height:126px}
+  #strip .pcard .nm{font-size:14.5px}
+  .plan2 .p2foot .primary{min-height:52px;padding:14px;font-size:14.5px}
+  .atgroup .atph{width:88px}
+}
+/* كل المهام: small picture, tight card, and the task text is what reads */
+.atgroup .atph{width:104px;aspect-ratio:1/1;border-radius:16px;margin-bottom:10px}
+.atgroup .ditem .nm{font-size:15.5px;font-weight:700;line-height:1.5}
+.atgroup .atdate{font-size:12px;margin-top:3px}
+.atgroup .ditem{padding:8px 0}
+
+/* ---------- 2.25: the picked day is the page's main content, and the notes read large ---------- */
+.daypane .ditem .nm{font-size:16px;font-weight:700;line-height:1.55;color:var(--ink)}
+.daypane .ditem.done .nm{color:var(--muted)}
+.daypane .ditem{padding:11px 15px}
+.daypane .sec-head h2{font-size:17px}
+.daypane .subline{gap:7px}
+.ntx{font-size:16px;line-height:1.85}
+.ncomposer textarea{font-size:16px;min-height:72px}
+.nfield textarea{font-size:16px}
+.nwhen{font-size:12px}
+.nhint{font-size:12px}
+.nadd{font-size:14px;padding:11px 24px}
+
 </style>
 </head>
 <body>
@@ -1232,11 +1270,6 @@ body.nums .wrap{padding-left:14px;padding-right:14px}
     </div>
 
     <div class="homecols">
-      <div class="col-sum">
-        <div class="sec">
-          <div class="moticard" id="moti"><span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.6"/><circle cx="12" cy="12" r="4.4"/><circle cx="12" cy="12" r="1"/></svg></span><span class="mt">مع كل خطوة .. تقرب من هدفك</span></div>
-        </div>
-      </div>
       <div class="col-main">
         <div class="sec">
           <div class="sec-head"><h2>خطة اليوم</h2></div>
@@ -1923,7 +1956,8 @@ function setDone(t,k,v){
     t.done=Object.keys(t.doneDays).length>0; t.doneAt=v?k:"";
   } else { t.done=!!v; t.doneAt=v?k:""; }
 }
-function tasksOn(s,k){ return (s.tasks||[]).filter(function(t){ if(!t) return false; return t.repeat==="week" ? sameWeek(t.date,k) : t.date===k; }); }
+function weekEnd(k){ var d=parse(k); d.setDate(d.getDate()+6); return key(d); }
+function tasksOn(s,k){ return (s.tasks||[]).filter(function(t){ if(!t) return false; if(t.repeat!=="week") return t.date===k; var f=t.from||t.date; return k>=f && k<=weekEnd(f); }); }
 function doneCount(s){ return (s.tasks||[]).filter(function(t){return t && (t.done || (t.doneDays && Object.keys(t.doneDays).length));}).length; }
 function pointsLabel(n){
   if(!n) return "0 نقطة";
@@ -2966,11 +3000,11 @@ function renderCalView(){
   state.subjects.forEach(function(s){
     var list=tasksOn(s,k);
     if(!list.length) return;
-    html += '<div class="ditem" style="padding:10px 15px 2px;border:0"><span class="subline">'+subjectSymbol(s.name,16)+'<b style="color:var(--ink);font-size:12px">'+esc(subjLabel(s.name))+'</b></span></div>';
+    html += '<div class="ditem" style="padding:10px 15px 2px;border:0"><span class="subline">'+subjectSymbol(s.name,20)+'<b style="color:var(--ink);font-size:17px;font-weight:800">'+esc(subjLabel(s.name))+'</b></span></div>';
     list.sort(function(a,b){ return (a.time||"99:99").localeCompare(b.time||"99:99"); }).forEach(function(t){
       var dn1=isDone(t,k); total++; if(dn1) done++;
       html += '<div class="ditem'+(dn1?" done":"")+'" style="padding:10px 15px" data-task="'+t.id+'" data-sub="'+s.id+'">'
-        + '<button class="nm" data-edit-task="'+t.id+'" style="text-align:right">'+esc(t.title)+(t.time?' <span style="color:var(--muted2);font-size:11px">· '+t.time+'</span>':'')+(t.repeat==="week"?' <span style="color:var(--purple);font-size:11px">· أسبوعي</span>':'')+'</button>'
+        + '<button class="nm" data-edit-task="'+t.id+'" style="text-align:right">'+esc(t.title)+(t.time?' <span style="color:var(--muted2);font-size:12.5px">· '+t.time+'</span>':'')+(t.repeat==="week"?' <span style="color:var(--purple);font-size:12.5px">· أسبوعي</span>':'')+'</button>'
         + '<button class="chk" data-toggle="'+t.id+'" data-day="'+k+'">✓</button></div>';
     });
   });
@@ -3054,8 +3088,13 @@ function openTaskSheet(sid, tid, keep){
     var date=el("t-date").getAttribute("data-val")||view.date;
     var repEl=document.querySelector("#t-rep .segbtn.on");
     var rep=repEl?repEl.getAttribute("data-rep"):"";
-    if(editing){ t.title=title; t.time=time; t.date=date; t.repeat=rep; if(rep!=="week") delete t.doneDays; }
-    else { s.tasks.push({id:uid("t"),title:title,time:time,date:date,done:false,doneAt:"",repeat:rep}); }
+    if(editing){
+      var oldDate=t.date;
+      t.title=title; t.time=time; t.date=date; t.repeat=rep;
+      if(rep!=="week"){ delete t.doneDays; delete t.from; }
+      else if(!t.from || oldDate!==date) t.from=date;
+    }
+    else { s.tasks.push({id:uid("t"),title:title,time:time,date:date,done:false,doneAt:"",repeat:rep,from:rep==="week"?date:""}); }
     save(); closeSheet(); renderAll(); toast(editing?"تم تعديل المهمة":"تمت إضافة المهمة");
   });
   if(editing){

@@ -2566,7 +2566,7 @@ function kayanSum(parts){
 function kayanExamsHTML(qs,per){
   var parts=kayanSplit(qs,per), html='';
   parts.forEach(function(p,i){
-    html += kayanTile("امتحان "+((typeof ORD!=="undefined"&&ORD[i])||(i+1)), countLabel(p.size), 'data-kexam="'+i+'"', p.size);
+    html += kayanTile("امتحان "+((typeof ORD!=="undefined"&&ORD[i])||(i+1)), "ابدأ", 'data-kexam="'+i+'"', p.size);
   });
   return html;
 }

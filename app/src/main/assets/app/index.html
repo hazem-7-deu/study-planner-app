@@ -1188,10 +1188,15 @@ body.nums .wrap{padding-left:14px;padding-right:14px}
   #strip .pcard .ph{height:126px}
   #strip .pcard .nm{font-size:14.5px}
   .plan2 .p2foot .primary{min-height:52px;padding:14px;font-size:14.5px}
-  .atgroup .atph{width:102px}
+  /* a lone card must not become a wide empty panel: fixed columns, logo beside the name */
+  .atgrid{grid-template-columns:repeat(2,290px);justify-content:start}
+  .atgroup{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;max-width:290px}
+  .atgroup .atph{width:116px;margin:0}
+  .atgroup .athead{flex:1 1 100px;min-width:0;margin:0}
+  .atgroup .dlist{flex:1 0 100%;margin-top:8px}
 }
 /* كل المهام: small picture, tight card, and the task text is what reads */
-.atgroup .atph{width:124px;aspect-ratio:1/1;border-radius:16px;margin-bottom:6px}
+.atgroup .atph{width:124px;aspect-ratio:1/1;border-radius:16px;margin:0 auto 8px}
 .atgroup .ditem .nm{font-size:15.5px;font-weight:700;line-height:1.5}
 .atgroup .atdate{font-size:12px;margin-top:3px}
 .atgroup .ditem{padding:8px 0}
@@ -1212,6 +1217,31 @@ body.nums .wrap{padding-left:14px;padding-right:14px}
 /* 2.27: the subject logo in كل المهام is a little bigger, the card and the task text stay put */
 .atgroup .athead{gap:6px;margin-bottom:4px}
 .atgroup .atph svg{width:60px;height:60px}
+
+/* ---------- 2.28: الأسئلة والأخطاء والمميزة: two rows of bigger tiles ---------- */
+.egrid{grid-template-columns:repeat(2,1fr);gap:12px}
+.etile{aspect-ratio:auto;min-height:116px;border-radius:20px;padding:13px 8px;gap:4px}
+.etile .et-n{font-size:13px;line-height:1.35}
+.etile .et-o{font-size:17px;line-height:1.3}
+.etile .et-m{font-size:11px;padding:3px 10px;margin-top:5px}
+@media (min-width:600px) and (max-height:560px){
+  .egrid{grid-template-columns:repeat(3,1fr);gap:12px}
+  .etile{min-height:120px;padding:11px 6px}
+  .etile .et-n{font-size:12.5px}
+  .etile .et-o{font-size:16px}
+}
+
+/* 2.28: الأسئلة والأخطاء والمميزة: two rows of bigger cards */
+.cardsrow.subrow{grid-template-columns:repeat(2,1fr);gap:12px}
+.cardsrow.subrow .pcard.big{min-height:auto;padding:11px 11px 14px;border-radius:20px;gap:7px}
+.cardsrow.subrow .pcard .ph{height:122px;border-radius:16px}
+.cardsrow.subrow .pcard .nm{font-size:16px}
+.cardsrow.subrow .pcard .pts{font-size:12px;padding:5px 13px}
+@media (min-width:600px) and (max-height:560px){
+  .cardsrow.subrow{grid-template-columns:repeat(3,1fr);gap:12px}
+  .cardsrow.subrow .pcard.big{padding:9px 10px 12px}
+  .cardsrow.subrow .pcard .ph{height:104px}
+}
 
 </style>
 </head>

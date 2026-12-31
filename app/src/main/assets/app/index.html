@@ -933,6 +933,52 @@ body.reviewmode .wrap{padding-left:98px}
 .etile .et-o{font-size:14.5px;font-weight:800;line-height:1.25;color:var(--ink)}
 .etile .et-m{font-size:9.5px;font-weight:600;color:var(--muted);background:var(--soft);border-radius:999px;padding:1px 8px;margin-top:4px}
 
+/* ---------- 2.11: navigator on every question screen, download beside install, landscape that fills the height ---------- */
+/* the app's own tabs stay visible during a quiz, and the footer sits on top of them */
+body.quizmode .tabs{display:block}
+body.quizmode .qfoot{bottom:calc(64px + env(safe-area-inset-bottom))}
+body.quizmode .wrap{padding-bottom:200px}
+/* portrait: the navigator sits under the question card, in the space that used to be empty */
+#quiz-body{display:flex;flex-direction:column}
+.qnbox{order:5;position:static;width:auto;max-height:none;overflow:visible;margin:14px 0 6px;padding:10px 10px;border-radius:18px;grid-template-columns:repeat(5,1fr);grid-auto-flow:row;gap:8px;transform:none}
+.qnbox .qnum{height:38px;border-radius:11px;font-size:13.5px}
+body.nums .wrap{padding-left:14px;padding-right:14px}
+.updatebar .ub-alt{flex:none;padding:8px 12px;border-radius:11px;background:#fff;border:1.5px solid #E0D6FB;color:var(--purple);font-size:12px;font-weight:700}
+.updatebar .ub-alt:active{transform:scale(.97)}
+/* landscape and any short-and-wide screen: size from the width we actually have */
+@media (min-width:600px) and (max-height:560px){
+  .cardsrow,.cardsrow.subrow{grid-template-columns:repeat(4,1fr);gap:12px}
+  .pcard{min-height:auto;padding:9px 9px 11px;gap:7px}
+  .pcard .ph,.cardsrow.subrow .pcard .ph{height:120px;border-radius:14px}
+  .pcard .nm{font-size:13.5px}
+  .egrid{grid-template-columns:repeat(6,1fr);gap:8px}
+  .etile{min-height:78px;padding:7px 5px}
+  .etile .et-n{font-size:10px}
+  .etile .et-o{font-size:13px}
+  body.quizmode .wrap{padding-bottom:206px}
+  #quiz-body{min-height:calc(100dvh - 270px)}
+  .qcard{flex:1;display:flex;flex-direction:column;justify-content:center}
+  .qfoot .in{max-width:760px}
+  .qfoot .next{padding:12px;font-size:13.5px}
+  .qt{font-size:14px;line-height:1.65}
+  .opt{padding:8px 11px;font-size:12.5px}
+  /* landscape: the navigator keeps the same place under the card, with the numbers spread wide */
+  .qnbox{grid-template-columns:repeat(10,1fr);gap:7px;margin:12px 0 4px;padding:9px 10px}
+  .qnbox .qnum{height:34px;font-size:13px;border-radius:10px}
+}
+/* small phones in portrait */
+@media (max-width:359px){
+  .pcard .ph,.cardsrow.subrow .pcard .ph{height:96px}
+  .egrid{gap:7px}
+  .etile{min-height:76px}
+  .qnbox{grid-template-columns:repeat(4,1fr);gap:7px}
+}
+/* 2.11c: the subject picture is a real part of the card, complete and big enough to read */
+@media (max-width:699px){
+  .pcard .ph,.cardsrow.subrow .pcard .ph{height:132px}
+  .pcard .nm{font-size:14.5px}
+}
+
 </style>
 </head>
 <body>
@@ -2189,6 +2235,7 @@ function startQuiz(ids, subject, from, review){
         answers:{}, result:{right:0,wrong:0,unanswered:0}, done:false,
         review:!!review, pendingSubmit:false, blanks:[]};
   document.body.classList.toggle("reviewmode",!!review);
+  document.body.classList.add("nums");
   quizReturn=(from==="wrong")?"wrong":(from==="star")?"star":"bank";
   setView("quiz");
   renderQuiz();
@@ -2203,13 +2250,10 @@ function renderQuiz(){
     return '<button class="opt'+(i===quiz.picked?" on":"")+'" data-opt="'+i+'">'
       + '<span class="rd">✓</span><span class="tx" dir="auto">'+esc(c)+'</span></button>';
   }).join("");
-  var numBox="";
-  if(quiz.review){
-    numBox='<div class="qnbox" aria-label="أرقام الأسئلة">'+quiz.ids.map(function(id,idx){
+  var numBox='<div class="qnbox" aria-label="أرقام الأسئلة">'+quiz.ids.map(function(id,idx){
       var a=quiz.answers[idx], blank=(a===null||a===undefined);
-      return '<button class="qnum'+(idx===quiz.i?" on":"")+(blank?" blank":"")+'" data-qjump="'+idx+'">'+(idx+1)+'</button>';
+      return '<button class="qnum'+(idx===quiz.i?" on":"")+((quiz.review&&blank)?" blank":"")+'" data-qjump="'+idx+'">'+(idx+1)+'</button>';
     }).join("")+'</div>';
-  }
   el("quiz-body").innerHTML = numBox +
       '<div class="qtop">'
     +   '<button class="qback" data-quiz-exit="1" aria-label="رجوع"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>'
@@ -2282,6 +2326,7 @@ function celebrate(){
 function renderQuizDone(){
   el("qfoot").hidden=true;
   document.body.classList.remove("reviewmode");
+  document.body.classList.remove("nums");
   /* Count from the answers themselves, never from running counters. */
   var __r=0,__w=0,__u=0;
   quiz.ids.forEach(function(id,i){
@@ -2384,6 +2429,7 @@ function advanceQuiz(){
 function exitQuiz(){
   quiz=null;
   document.body.classList.remove("reviewmode");
+  document.body.classList.remove("nums");
   setView(quizReturn);
 }
 
@@ -3089,6 +3135,13 @@ document.addEventListener("click",function(ev){
     return;
   }
 
+  var op=t.closest("[data-open]");
+  if(op){
+    var ou=op.getAttribute("data-open")||"";
+    try{ if(ou && typeof AndroidApp!=="undefined" && AndroidApp && AndroidApp.openUrl) AndroidApp.openUrl(ou); }catch(e){}
+    return;
+  }
+
   var ud=t.closest("[data-udismiss]");
   if(ud){
     state.updateDismissed=ud.getAttribute("data-udismiss")||"";
@@ -3146,7 +3199,8 @@ window.__updateAvailable=function(ver,url){
     b.hidden=false;
     b.innerHTML='<span class="ub-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="M7.5 10.5 12 15l4.5-4.5"/><path d="M5 19h14"/></svg></span>'
       + '<span class="ub-tx"><b>نسخة جديدة '+esc(ver)+'</b><i>نزّل التحديث وكل حاجة زي ما هي.</i></span>'
-      + '<button class="ub-go" data-dl="'+esc(url)+'">تحميل</button>'
+      + '<button class="ub-go" data-dl="'+esc(url)+'">تثبيت</button>'
+      + '<button class="ub-alt" data-open="'+esc(url)+'">تحميل</button>'
       + '<button class="ub-x" data-udismiss="'+esc(ver)+'" aria-label="إغلاق">'
       + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>';
   }catch(e){}

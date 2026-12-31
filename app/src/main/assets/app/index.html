@@ -1032,6 +1032,16 @@ body.nums .wrap{padding-left:14px;padding-right:14px}
 .warnbox.qexitbox{background:#F6F4FF;border-color:#E7E3F5}
 .warnbox.qexitbox b{color:#20203A}
 
+/* all tasks, landscape: one block per subject, nothing stretched across the page */
+@media (min-width:600px) and (max-height:560px){
+  #alltasks-body .sec{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px;align-items:start}
+  #alltasks-body .sec-head{grid-column:1/-1;margin-bottom:0;justify-content:flex-start;gap:8px}
+  #alltasks-body .atgroup{margin-top:0;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:10px 13px 6px;box-shadow:var(--shadow-sm)}
+  #alltasks-body .athead b{flex:none}
+  #alltasks-body .ditem{padding:9px 0}
+  #alltasks-body .ditem .nm{flex:0 1 auto;min-width:0}
+}
+
 </style>
 </head>
 <body>

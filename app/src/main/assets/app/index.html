@@ -71,6 +71,15 @@ h1,h2,h3,h4{margin:0;font-weight:700;letter-spacing:-.01em}
 .sec-head h2{font-size:15px;font-weight:700}
 .sec-head .hint{font-size:11.5px;color:var(--muted2)}
 
+/* ---------- first run ---------- */
+.hintcard{position:relative;background:linear-gradient(135deg,#F3EEFF,#FBFAFF 70%);border:1px solid #E4DAFD;border-radius:20px;padding:14px 15px;box-shadow:var(--shadow-sm);margin-top:14px;overflow:hidden}
+.hintcard::after{content:"";position:absolute;left:-30px;top:-30px;width:110px;height:110px;border-radius:50%;background:radial-gradient(circle,#E6DBFF,rgba(230,219,255,0));}
+.hintcard .hc-top{display:flex;align-items:center;gap:8px}
+.hintcard .hc-ic{width:32px;height:32px;border-radius:10px;background:#fff;color:var(--purple);display:grid;place-items:center;box-shadow:var(--shadow-sm)}
+.hintcard b{font-size:13.5px}
+.hintcard p{margin:6px 0 10px;font-size:12.5px;color:var(--muted);line-height:1.7}
+.hintcard .hc-btn{display:inline-flex;align-items:center;gap:6px;background:linear-gradient(135deg,var(--purple),var(--purple2));color:#fff;font-size:12.5px;font-weight:700;padding:9px 14px;border-radius:12px;box-shadow:0 8px 16px rgba(108,76,241,.25)}
+
 /* ---------- subject strip ---------- */
 .strip{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 8px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}
 .strip::-webkit-scrollbar{display:none}
@@ -239,6 +248,8 @@ h1,h2,h3,h4{margin:0;font-weight:700;letter-spacing:-.01em}
       <div class="lbl"><b id="d-main">—</b><span id="d-sub">—</span></div>
       <button id="d-next" aria-label="اليوم التالي">›</button>
     </div>
+
+    <div class="hintcard" id="firstrun" hidden></div>
 
     <div class="sec" style="margin-top:14px">
       <div class="sec-head"><h2>المواد</h2><span class="hint" id="sub-hint"></span></div>
@@ -415,6 +426,13 @@ function subj(id){ for(var i=0;i<state.subjects.length;i++){ if(state.subjects[i
 function selectedSubject(){ return subj(state.selected)||state.subjects[0]||null; }
 function tasksOn(s,k){ return (s.tasks||[]).filter(function(t){ return t.date===k; }); }
 function doneCount(s){ return (s.tasks||[]).filter(function(t){return t.done;}).length; }
+function pointsLabel(n){
+  if(!n) return "0 نقطة";
+  if(n===1) return "نقطة واحدة";
+  if(n===2) return "نقطتان";
+  return n<=10 ? n+" نقاط" : n+" نقطة";
+}
+function totalTasks(){ var n=0; state.subjects.forEach(function(s){ n+=(s.tasks||[]).length; }); return n; }
 function pctOf(s){ var n=(s.tasks||[]).length; return n?Math.round(doneCount(s)*100/n):0; }
 function dayStats(k){
   var total=0, done=0;
@@ -460,13 +478,23 @@ function renderHome(){
   el("d-sub").textContent = fmtDay(view.date)+" "+d.getFullYear();
   el("sub-hint").textContent = state.subjects.length+" مواد";
 
+  var firstRun = totalTasks()===0;
+  var hint = el("firstrun");
+  if(firstRun){
+    hint.hidden = false;
+    var sel0 = selectedSubject();
+    hint.innerHTML = '<div class="hc-top"><span class="hc-ic">'+iconSVG("pen",17)+'</span><b>ابدأ من هنا</b></div>'
+      + '<p>اختار مادة، اكتب أول مهمة، وحدد وقتها. النسبة والنقاط والأيام المتتالية بتتحسب لوحدها.</p>'
+      + (sel0 ? '<button class="hc-btn" data-add-task="'+sel0.id+'">+ أول مهمة في '+esc(sel0.name)+'</button>' : '');
+  } else { hint.hidden = true; hint.innerHTML = ""; }
+
   el("strip").innerHTML = state.subjects.map(function(s){
     var n=(s.tasks||[]).length, dn=doneCount(s), complete=n>0&&dn===n;
     return '<button class="subcard'+(s.id===state.selected?" on":"")+(complete?" complete":"")+'" data-pick="'+s.id+'">'
       +'<span class="done-mark">✓</span>'
       +'<span class="ic" style="color:'+s.color+'">'+iconSVG(s.icon,26)+'</span>'
       +'<span class="nm">'+esc(s.name)+'</span>'
-      +'<span class="pts">'+dn+' نقاط</span>'
+      +'<span class="pts">'+pointsLabel(dn)+'</span>'
       +'</button>';
   }).join("") + '<button class="subcard add" data-new-subject="1"><span class="plus">+</span>مادة جديدة</button>';
 
@@ -494,11 +522,11 @@ function renderPanel(){
   el("panel").innerHTML =
       '<div class="panel-top"><span class="ic" style="color:'+s.color+'">'+iconSVG(s.icon,22)+'</span>'
     + '<span class="tt"><h3>'+esc(s.name)+'</h3><span class="meta">'+(list.length?list.length+' مهام في اليوم ده':'مفيش مهام في اليوم ده')+'</span></span>'
-    + '<span class="pts">'+doneCount(s)+' نقاط</span></div>'
-    + '<div class="prog"><span class="cnt"><span dir="ltr">'+dn+' / '+list.length+'</span></span><span class="bar"><i style="width:'+pct+'%"></i></span><span class="pct">'+pct+'%</span></div>'
+    + '<span class="pts">'+pointsLabel(doneCount(s))+'</span></div>'
+    + (list.length ? '<div class="prog"><span class="cnt"><span dir="ltr">'+dn+' / '+list.length+'</span></span><span class="bar"><i style="width:'+pct+'%"></i></span><span class="pct">'+pct+'%</span></div>' : '')
     + '<div class="tasks">'+(rows||'<div class="empty">لسه مفيش مهام لـ'+esc(s.name)+' في اليوم ده.<br>أضف أول مهمة وابدأ.</div>')
     +   '<button class="addtask" data-add-task="'+s.id+'">+ أضف مهمة</button></div>'
-    + '<div class="panel-foot"><button class="mini" data-all-tasks="'+s.id+'">كل مهام المادة ('+(s.tasks||[]).length+')</button></div>';
+    + ((s.tasks||[]).length ? '<div class="panel-foot"><button class="mini" data-all-tasks="'+s.id+'">كل مهام المادة ('+s.tasks.length+')</button></div>' : '');
 }
 
 function renderRing(){
@@ -506,9 +534,9 @@ function renderRing(){
   el("ring-hint").textContent = isToday?"":"إنجاز يوم "+fmtShort(view.date);
   el("ringcard").innerHTML =
       '<div class="ring">'+ringSVG(st.pct,104,"a")
-    + '<div class="mid"><b>'+st.pct+'%</b><span dir="ltr">'+st.done+' / '+st.total+'</span></div></div>'
+    + '<div class="mid"><b>'+st.pct+'%</b><span>'+(st.total?'<span dir="ltr">'+st.done+' / '+st.total+'</span>':'لا مهام')+'</span></div></div>'
     + '<div class="info"><h3>'+(isToday?"مهام النهارده":"مهام اليوم")+'</h3>'
-    + '<p>'+(st.total===0 ? "مفيش مهام متسجلة في اليوم ده. اختار مادة وأضف اللي هتعمله."
+    + '<p>'+(st.total===0 ? "لسه مفيش حاجة متخططة. أضف أول مهمة وهتلاقي النسبة هنا بتتحرك لوحدها."
         : (st.done===st.total ? "خلصت كل مهام اليوم. تمام كده 👏" : "فاضل "+(st.total-st.done)+" مهمة على ما تخلص اليوم."))+'</p></div>';
   el("tiles").innerHTML =
       '<div class="tile"><span class="ic" style="color:#F0A93C">'+iconSVG("flame",20)+'</span><b>'+streak()+'</b><span>أيام متتالية</span></div>'
@@ -558,10 +586,10 @@ function renderSubjects(){
     }).join("");
     return '<div class="scard'+open+'" data-subcard="'+s.id+'">'
       + '<button class="top" data-open-sub="'+s.id+'"><span class="ic" style="color:'+s.color+'">'+iconSVG(s.icon,21)+'</span>'
-      +   '<span class="tt"><h3>'+esc(s.name)+'</h3><span class="meta">'+dn+' من '+n+' مهام · '+dn+' نقاط</span></span>'
+      +   '<span class="tt"><h3>'+esc(s.name)+'</h3><span class="meta">'+(n? dn+' من '+n+' مهام · '+pointsLabel(dn) : 'مفيش مهام لسه')+'</span></span>'
       +   '<span class="chev">▾</span></button>'
-      + '<div class="prog"><span class="cnt"><span dir="ltr">'+dn+' / '+n+'</span></span><span class="bar"><i style="width:'+pct+'%"></i></span><span class="pct">'+pct+'%</span></div>'
-      + '<div class="tasks">'+(rows||'<div class="empty">مفيش مهام في المادة دي لسه.</div>')
+      + (n? '<div class="prog"><span class="cnt"><span dir="ltr">'+dn+' / '+n+'</span></span><span class="bar"><i style="width:'+pct+'%"></i></span><span class="pct">'+pct+'%</span></div>' : '')
+      + '<div class="tasks">'+(rows||'<div class="empty">مفيش مهام في المادة دي لسه.<br>اضغط "+ أضف مهمة" وابدأ.</div>')
       +   '<button class="addtask" data-add-task="'+s.id+'">+ أضف مهمة</button></div>'
       + '</div>';
   }).join("");
@@ -602,7 +630,7 @@ function renderStats(){
   el("stat-list").innerHTML = state.subjects.map(function(s){
     var n=(s.tasks||[]).length, dn=doneCount(s), pct=pctOf(s);
     return '<div class="scard"><div class="top"><span class="ic" style="color:'+s.color+'">'+iconSVG(s.icon,21)+'</span>'
-      + '<span class="tt"><h3>'+esc(s.name)+'</h3><span class="meta">'+dn+' من '+n+' · '+dn+' نقاط</span></span>'
+      + '<span class="tt"><h3>'+esc(s.name)+'</h3><span class="meta">'+(n? dn+' من '+n+' · '+pointsLabel(dn) : 'مفيش مهام لسه')+'</span></span>'
       + '<span class="pts" style="flex:none;font-size:11.5px;font-weight:700;color:#fff;background:linear-gradient(135deg,var(--purple),var(--purple2));border-radius:999px;padding:5px 11px">'+pct+'%</span></div>'
       + '<div class="prog"><span class="cnt"><span dir="ltr">'+dn+' / '+n+'</span></span><span class="bar"><i style="width:'+pct+'%"></i></span><span class="pct">'+pct+'%</span></div></div>';
   }).join("");

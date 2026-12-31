@@ -9,7 +9,7 @@
 # key, so the app's own startup signature check matches. The R8 mapping file is published too.
 set -euo pipefail
 
-APP_VERSION=2.1
+APP_VERSION=2.2
 TAG="v$APP_VERSION"
 
 # The keeper keystore comes from an Actions secret, never from the repo. Without it (a local run)
@@ -63,6 +63,8 @@ cert_from_keystore() {
     | sed -n 's/.*SHA256: //p' | head -1 | norm
 }
 
+sed -i -E 's/var APP_VERSION="[^"]*"/var APP_VERSION="'"$APP_VERSION"'"/' app/src/main/assets/app/index.html
+grep -o 'var APP_VERSION="[^"]*"' app/src/main/assets/app/index.html
 gradle :app:assembleRelease --no-daemon --stacktrace
 
 # only these three permissions may reach the shipped APK

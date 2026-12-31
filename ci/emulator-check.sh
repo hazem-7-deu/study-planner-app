@@ -8,7 +8,7 @@ adb shell cmd connectivity airplane-mode enable || true
 adb shell svc wifi disable || true
 adb shell svc data disable || true
 echo "airplane_mode_on=$(adb shell settings get global airplane_mode_on)"
-echo "--- INTERNET permission (expected: none requested)"
+echo "--- INTERNET permission (expected: present, used only for the launch update check)"
 adb shell dumpsys package com.hazem7deu.studyplanner | grep -i "permission.INTERNET" || echo "none requested"
 
 adb install -r out/study-planner-1.0.apk

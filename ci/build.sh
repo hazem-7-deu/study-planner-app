@@ -1,22 +1,49 @@
 #!/usr/bin/env bash
-# Builds the debug APK and publishes it under two names:
+# Builds the shipped (release) APK and publishes it under three names:
 #   study-planner-<version>.apk  - the versioned asset for this release
-#   study-planner.apk            - the stable name the durable link uses:
-#                                  releases/latest/download/study-planner.apk
+#   study-planner.apk            - the stable name the durable link uses
+#   study-planner-1.0.apk        - legacy name the workflow and the emulator check use
+#
+# Two passes: the first build learns the signing certificate this runner used, that fingerprint is
+# written into assets/signer.txt, and the second build carries it. Both passes sign with the same
+# key, so the app's own startup signature check matches. The R8 mapping file is published too.
 set -euo pipefail
 
-APP_VERSION=1.3
+APP_VERSION=1.4
 TAG="v$APP_VERSION"
+APK_REL=app/build/outputs/apk/release/app-release.apk
+SIGNER=app/src/main/assets/app/signer.txt
+mkdir -p app/src/main/assets/app
 
-gradle :app:assembleDebug --no-daemon --stacktrace
+cert_sha256() {
+  local f="$1"
+  local sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+  local apksigner
+  apksigner=$(ls "$sdk"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -1 || true)
+  if [ -n "$apksigner" ]; then
+    "$apksigner" verify --print-certs "$f" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | head -1 | tr -d ':' | tr 'A-Z' 'a-z'
+  else
+    keytool -printcert -jarfile "$f" | sed -n 's/.*SHA256: //p' | head -1 | tr -d ':' | tr 'A-Z' 'a-z'
+  fi
+}
+
+gradle :app:assembleRelease --no-daemon --stacktrace
+cert_sha256 "$APK_REL" > "$SIGNER"
+test -s "$SIGNER" || { echo "no signing certificate found"; exit 1; }
+echo "signer=$(cat "$SIGNER")"
+
+gradle :app:assembleRelease --no-daemon --stacktrace
+NOW=$(cert_sha256 "$APK_REL")
+[ "$NOW" = "$(cat "$SIGNER")" ] || { echo "signature changed between the two passes"; exit 1; }
 
 mkdir -p out
-cp app/build/outputs/apk/debug/app-debug.apk out/study-planner-1.0.apk   # legacy name the workflow and the emulator check use
-cp app/build/outputs/apk/debug/app-debug.apk "out/study-planner-$APP_VERSION.apk"
-cp app/build/outputs/apk/debug/app-debug.apk out/study-planner.apk      # stable, unversioned name
+cp "$APK_REL" out/study-planner-1.0.apk
+cp "$APK_REL" "out/study-planner-$APP_VERSION.apk"
+cp "$APK_REL" out/study-planner.apk
+cp app/build/outputs/mapping/release/mapping.txt "out/mapping-$APP_VERSION.txt"
 ls -l out
 echo "apk_size_mb=$(du -m out/study-planner-1.0.apk | cut -f1)"
 
 gh release create "$TAG" --title "مذاكرتي $APP_VERSION" --notes-file RELEASE_NOTES.md || true
-gh release upload "$TAG" "out/study-planner-$APP_VERSION.apk" out/study-planner.apk --clobber
+gh release upload "$TAG" "out/study-planner-$APP_VERSION.apk" out/study-planner.apk "out/mapping-$APP_VERSION.txt" --clobber
 gh release view "$TAG" --json assets --jq '.assets[] | {name, size}'

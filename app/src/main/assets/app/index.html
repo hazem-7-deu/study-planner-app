@@ -835,6 +835,12 @@ body.setupmode .wrap{padding-bottom:40px}
 .trialbar .tb-tx i{font-size:11px;color:var(--muted2);font-style:normal}
 .trialbar .tb-x{flex:none;padding:8px 12px;border-radius:11px;background:#fff;color:#B4763C;font-size:12px;font-weight:700;border:1px solid #F0DCB8}
 
+/* a long press turns just that card into a delete state: same size, same shape */
+.pcard.deleting{border-color:#E0505F !important;background:#FFF3F4 !important;box-shadow:0 8px 20px rgba(224,80,95,.18) !important}
+.pcard.deleting .nm,.pcard.deleting .pts{color:#B4323F}
+.pcard .delx{position:absolute;top:8px;left:8px;width:26px;height:26px;border-radius:50%;background:#E0505F;color:#fff;display:grid;place-items:center;z-index:3;box-shadow:0 4px 10px rgba(224,80,95,.35)}
+.pcard .delx svg{width:14px;height:14px}
+
 </style>
 </head>
 <body>
@@ -2183,7 +2189,7 @@ function closeSheet(){
   sheet.classList.remove("on"); backdrop.classList.remove("on");
   if(sheetOpen){ sheetOpen=false; try{ if(history.state&&history.state.sheet) history.back(); }catch(e){} }
 }
-window.addEventListener("popstate",function(){ if(sheetOpen){ sheetOpen=false; sheet.classList.remove("on"); backdrop.classList.remove("on"); } });
+window.addEventListener("popstate",function(){ if(delCard){ setDeleteState(delCard,false); return; } if(sheetOpen){ sheetOpen=false; sheet.classList.remove("on"); backdrop.classList.remove("on"); } });
 backdrop.addEventListener("click",closeSheet);
 
 function openTaskSheetAgain(sid, tid, keep){
@@ -2363,6 +2369,32 @@ function confirmDeleteSubject(sid){
     save(); closeSheet(); renderAll(); toast("تم مسح المادة");
   });
 }
+var delCard=null;
+function setDeleteState(card,on){
+  if(delCard && delCard!==card) setDeleteState(delCard,false);
+  if(!card) return;
+  if(on){
+    card.classList.add("deleting");
+    if(!card.querySelector(".delx")){
+      var b=document.createElement("button");
+      b.className="delx";
+      b.setAttribute("aria-label","مسح المادة");
+      b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>';
+      b.addEventListener("click",function(ev){
+        ev.stopPropagation(); ev.preventDefault();
+        var sid=cardSubjectId(card);
+        setDeleteState(card,false);
+        if(sid) confirmDeleteSubject(sid);
+      });
+      card.appendChild(b);
+    }
+    delCard=card;
+  } else {
+    card.classList.remove("deleting");
+    var x=card.querySelector(".delx"); if(x) x.parentNode.removeChild(x);
+    if(delCard===card) delCard=null;
+  }
+}
 function openSubjectMenu(sid){
   var s=subj(sid); if(!s) return;
   openSheet('<div class="sh-head"><span class="ic">'+subjectSymbol(s.name,24)+'</span><h3>'+esc(subjLabel(s.name))+'</h3></div>'
@@ -2511,6 +2543,7 @@ function renderAll(){ renderHome(); renderSubjects(); renderCalView(); renderSta
 /* ---------------- events ---------------- */
 document.addEventListener("click",function(ev){
   var t=ev.target;
+  if(delCard && !t.closest(".delx")){ setDeleteState(delCard,false); if(t.closest(".pcard")){ ev.preventDefault(); ev.stopPropagation(); return; } }
   if(lpFired && t.closest(".pcard")){ lpFired=false; ev.preventDefault(); ev.stopPropagation(); return; }
 
   var tab=t.closest("[data-tab]");
@@ -2645,7 +2678,7 @@ document.addEventListener("pointerdown",function(ev){
   if(!sid) return;
   lpFired=false;
   clearTimeout(lpTimer);
-  lpTimer=setTimeout(function(){ lpFired=true; openSubjectMenu(sid); }, 550);
+  lpTimer=setTimeout(function(){ lpFired=true; setDeleteState(card,true); }, 550);
 },true);
 document.addEventListener("pointerup",function(){ clearTimeout(lpTimer); },true);
 document.addEventListener("pointercancel",function(){ clearTimeout(lpTimer); },true);

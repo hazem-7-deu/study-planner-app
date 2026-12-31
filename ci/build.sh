@@ -9,8 +9,17 @@
 # key, so the app's own startup signature check matches. The R8 mapping file is published too.
 set -euo pipefail
 
-APP_VERSION=2.6
+APP_VERSION=2.7
 TAG="v$APP_VERSION"
+
+# The installed version string and the release tag must be the same number, or the app's own
+# update check compares equal and stays silent. Derive both from APP_VERSION, never by hand.
+IFS='.' read -r V_MAJ V_MIN V_PAT <<< "$APP_VERSION"
+V_PAT="${V_PAT:-0}"
+V_CODE=$(( V_MAJ*10000 + V_MIN*100 + V_PAT ))
+sed -i -E "s/versionCode [0-9]+/versionCode $V_CODE/" app/build.gradle
+sed -i -E "s/versionName '[^']*'/versionName '$APP_VERSION'/" app/build.gradle
+grep -E "versionCode|versionName" app/build.gradle
 
 # The keeper keystore comes from an Actions secret, never from the repo. Without it (a local run)
 # the build falls back to the runner's debug key, which is why the fingerprint is checked below.

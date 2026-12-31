@@ -255,6 +255,18 @@ public class MainActivity extends Activity {
             return Updates.pendingJson();
         }
 
+        /** What the last check did, so the settings screen can show it instead of staying silent. */
+        @JavascriptInterface
+        public String updateStatus() {
+            return Updates.statusText();
+        }
+
+        /** Run the check again on demand from the page. */
+        @JavascriptInterface
+        public void checkUpdate() {
+            Updates.check(MainActivity.this, webView, versionName());
+        }
+
         @JavascriptInterface
         public boolean pingEnabled() {
             return InstallPing.allowed(MainActivity.this);

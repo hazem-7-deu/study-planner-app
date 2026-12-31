@@ -881,6 +881,20 @@ body.setupmode .wrap{padding-bottom:40px}
 .xrow .xr-go{color:var(--muted2);display:grid;place-items:center;flex:none}
 .xrow.off{opacity:.66}
 
+/* subject entry screens: wrong + star share the head */
+/* review exam: the numbers box */
+.qnbox{position:fixed;top:92px;left:8px;width:52px;max-height:64vh;overflow-y:auto;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow-sm);padding:6px 5px;display:grid;grid-template-columns:1fr 1fr;gap:5px;z-index:12}
+.qnbox .qnum{height:21px;border-radius:7px;font-size:10.5px;font-weight:700;color:var(--muted);background:var(--soft2);display:grid;place-items:center}
+.qnbox .qnum.on{background:var(--purple);color:#fff}
+.qnbox .qnum.blank{color:#D6455A;background:#FFF0F2}
+body.reviewmode .wrap{padding-left:70px}
+.warncard{text-align:center;padding:22px 16px 18px}
+.warncard .warn-ic{width:46px;height:46px;border-radius:15px;background:var(--amber-soft);color:var(--amber);display:grid;place-items:center;margin:0 auto 10px}
+.warncard h3{font-size:16.5px;margin:0}
+.warncard p{font-size:12.5px;color:var(--muted);line-height:1.7;margin:8px 0 0}
+.warn-nums{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:14px 0 4px}
+.warn-nums .qnum{width:30px;height:28px;border-radius:9px;font-size:11.5px;font-weight:700;color:#D6455A;background:#FFF0F2;display:grid;place-items:center}
+
 </style>
 </head>
 <body>
@@ -895,8 +909,6 @@ body.setupmode .wrap{padding-bottom:40px}
       <p class="setup-p">اكتب اسمك واختار شكل يعجبك. مفيش حساب ولا إيميل، وكل حاجة بتتحفظ على جهازك.</p>
       <div class="label">اسمك</div>
       <div class="field"><input id="setup-name" type="text" placeholder="اكتب اسمك" autocomplete="off" autocapitalize="words"></div>
-      <div class="labelrow"><span class="label">اختار شكل</span><span class="picked" id="setup-prev"></span></div>
-      <div class="setup-grid" id="setup-avs"></div>
       <div class="label">نوع المدرسة</div>
       <div class="schools" id="setup-school">
         <button class="sch" data-school="lang">مدرسة لغات</button>
@@ -922,7 +934,6 @@ body.setupmode .wrap{padding-bottom:40px}
           <button id="d-next" aria-label="اليوم التالي">›</button>
         </div>
         <div class="hero-tools">
-          <button class="avatar" id="av-btn" aria-label="الملف الشخصي"></button>
           <button class="hbtn" id="h-bell" aria-label="التنبيهات">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8.6a6 6 0 1 0-12 0c0 5.2-2 6.7-2 6.7h16s-2-1.5-2-6.7z"/><path d="M13.7 19.2a2 2 0 0 1-3.4 0"/></svg>
             <span class="bdot"></span>
@@ -1525,7 +1536,7 @@ var view = { date: todayKey(), subject: null, month: {y:new Date().getFullYear()
 
 function nativeStore(){ try{ return (typeof AndroidStore!=="undefined" && AndroidStore)?AndroidStore:null; }catch(e){ return null; } }
 function fresh(){
-  var s={v:2, subjects:[], selected:null, quiz:{}, stars:{}, avatar:"", name:"", school:"lang", keptPhotos:{}, setupDone:false};
+  var s={v:2, subjects:[], selected:null, quiz:{}, stars:{}, name:"", school:"lang", keptPhotos:{}, setupDone:false};
   SEED.forEach(function(x){ s.subjects.push({id:uid("s"),name:x.name,icon:x.icon,color:x.color,tasks:[]}); });
   s.selected=s.subjects[0].id;
   return s;
@@ -1566,7 +1577,6 @@ function load(){
     o.subjects.forEach(function(s){ s.tasks=s.tasks||[]; if(!s.color) s.color="#6C4CF1"; });
     if(!o.subjects.length) return fresh();
     o.quiz=o.quiz||{}; o.stars=o.stars||{};
-    if(typeof o.avatar!=="string") o.avatar="";
     if(typeof o.name!=="string") o.name="";
     if(typeof o.updateDismissed!=="string") o.updateDismissed="";
     if(o.school!=="ar" && o.school!=="lang") o.school="lang";
@@ -1635,9 +1645,6 @@ function toast(msg){
 function renderHome(){
   var h=new Date().getHours();
   el("greet").textContent = (h<12 ? "صباح الخير" : "مساء الخير") + (state.name ? "، "+state.name : "");
-  var ab=el("av-btn");
-  if(ab){ ab.innerHTML = state.avatar ? avatarSVG(state.avatar,42)
-      : '<span class="avinit">'+esc((state.name||"؟").trim().charAt(0))+'</span>'; }
   var d=parse(view.date), isToday=view.date===todayKey();
   el("d-main").textContent = isToday ? "النهارده" : fmtDay(view.date);
   el("d-sub").textContent = fmtDay(view.date)+" "+d.getFullYear();
@@ -1656,7 +1663,7 @@ function renderHome(){
   el("strip").innerHTML = state.subjects.map(function(s){
     var n=(s.tasks||[]).length, dn=doneCount(s), complete=n>0&&dn===n;
     return '<button class="pcard'+(s.id===state.selected?" on":"")+(complete?" complete":"")+'" data-pick="'+s.id+'">'
-      +'<span class="ph'+(s.photo?" hasphoto":"")+'">'+(s.photo?'<img src="'+s.photo+'" alt="">':subjectSymbol(s.name,48))+'</span>'
+      +'<span class="ph'+(s.photo||(typeof subjectPhoto==="function"&&subjectPhoto(s.name))?" hasphoto":"")+'">'+((s.photo||(typeof subjectPhoto==="function"?subjectPhoto(s.name):""))?'<img src="'+(s.photo||subjectPhoto(s.name))+'" alt="">':subjectSymbol(s.name,48))+'</span>'
       +'<span class="done-mark">✓</span>'
       +'<span class="nm">'+esc(subjLabel(s.name))+'</span>'
       +'<span class="pts">'+pointsLabel(dn)+'</span>'
@@ -1750,27 +1757,6 @@ function calHTML(y,m,selKey,scope){
       + (mark?'<span class="dot'+(mark==="part"?" part":"")+'"></span>':'')+'</button>';
   }).join("");
   return head+'<div class="cal-grid">'+wds+body+'</div>';
-}
-
-/* ---------------- cartoon avatar portraits (3D-animated-film look, bundled as files) ----------------
-   Eight faces in two rows: a1..a4 boys, a5..a8 girls. Same light, same background, same crop. */
-var AVATARS=[
-  {id:"p2",sex:"b"},{id:"p3",sex:"b"},
-  {id:"a1",sex:"b"},{id:"a2",sex:"b"},{id:"a3",sex:"b"},{id:"a4",sex:"b"},
-  {id:"p5",sex:"g"},{id:"p6",sex:"g"},{id:"p7",sex:"g"},{id:"p8",sex:"g"},
-  {id:"a5",sex:"g"},{id:"a6",sex:"g"},{id:"a7",sex:"g"},{id:"a8",sex:"g"}
-];
-function avatarById(id){ for(var i=0;i<AVATARS.length;i++){ if(AVATARS[i].id===id) return AVATARS[i]; } return null; }
-function avatarSVG(id,size){
-  var a=avatarById(id), s=size||48;
-  if(!a) return '';
-  return '<img class="avimg" src="avatars/'+a.id+'.jpg" alt="" width="'+s+'" height="'+s+'"'
-    + ' style="width:'+s+'px;height:'+s+'px;object-fit:cover;border-radius:50%;display:block">';
-}
-function avRowHTML(sex,cur,size,attr){
-  return AVATARS.filter(function(a){ return a.sex===sex; }).map(function(a){
-    return '<button class="av'+(cur===a.id?" on":"")+'" '+attr+'="'+a.id+'" aria-label="شكل">'+avatarSVG(a.id,size||44)+'</button>';
-  }).join("");
 }
 /* ---------------- question bank + quiz ---------------- */
 var APP_VERSION="2.4";
@@ -1977,9 +1963,9 @@ function wrongLineHTML(q){
 function qRowHTML(q,kind){
   var badge = kind==="skip" ? '<span class="bdg sk">متخطى</span>'
             : (kind==="wrong" ? '<span class="bdg no">غلط</span>' : '');
-  var starBtn = kind==="star"
-    ? '<button class="starbtn on" data-star="'+q.id+'" aria-label="شيل من المميزة">'+iconSVG("star",16)+'</button>'
-    : '';
+  var starred = isStarred(q.id);
+  var starBtn = '<button class="starbtn'+(starred?" on":"")+'" data-star="'+q.id+'" aria-label="'
+    + (starred?"شيل من المميزة":"ضيف للمميزة")+'">'+iconSVG("star",16)+'</button>';
   return '<div class="qrow">'+starBtn
     + '<button class="q" data-resolve="'+q.id+'">'
     +   '<span class="t" dir="auto">'+esc(q.text)+'</span>'
@@ -2043,6 +2029,60 @@ function renderSubjectScreen(){
   mathify(el("bank-body"));
 }
 
+/* ---------------- mistakes inside one subject ---------------- */
+function subjHead(name,sub,backAttr){
+  var s=subjectByName(name), art=s?(s.photo||subjectPhoto(s.name)):"";
+  return '<div class="subhead">'
+    + '<button class="back" '+backAttr+'="1" aria-label="رجوع">'+chevSVG(18)+'</button>'
+    + '<span class="ph'+(art?" hasphoto":"")+'">'+(s?subjectArt(s,46):'')+'</span>'
+    + '<div class="subhead-t"><b>'+esc(subjLabel(name))+'</b><i>'+esc(sub)+'</i></div>'
+    + '</div>';
+}
+function renderWrongSubject(){
+  var name=view.wrongSub, s=subjectByName(name);
+  if(!s){ view.wrongSub=null; return renderWrong(); }
+  var html=subjHead(name,"مراجعة الأخطاء","data-wrong-back"), rows="";
+  for(var i=1;i<=EXAMS_PER_SUBJECT;i++){
+    var ids=examQuestions(name,i).filter(function(q){
+      var r=recOf(q.id); return r && (r.s==="wrong"||r.s==="skipped");
+    });
+    if(!ids.length) continue;
+    rows += '<button class="xrow" data-wrong-exam="'+i+'" data-wrong-exam-sub="'+esc(name)+'">'
+      +   '<span class="xr-t">امتحان '+i+'</span>'
+      +   '<span class="xr-m">'+countLabel(ids.length)+'</span>'
+      +   '<span class="xr-go">'+chevSVG(16)+'</span></button>';
+  }
+  var own=wrongIdsForSet(name);
+  if(own.length){
+    rows += '<button class="xrow" data-wrong-set="1" data-wrong-set-sub="'+esc(name)+'">'
+      +   '<span class="xr-t">أسئلة إضافية بتاعتنا احنا</span>'
+      +   '<span class="xr-m">'+countLabel(own.length)+'</span>'
+      +   '<span class="xr-go">'+chevSVG(16)+'</span></button>';
+  }
+  var total=listWrong(name).length+listSkipped(name).length;
+  html += '<div class="sec" style="margin-top:16px">'
+    + '<div class="sec-head"><h2>امتحانات فيها أخطاء</h2><span class="hint">'+(total?countLabel(total):"")+'</span></div>'
+    + (rows || '<div class="empty">مفيش أخطاء في المادة دي. أول ما تغلط في سؤال هتلاقيه هنا.</div>')
+    + '</div>';
+  el("wrong-body").innerHTML=html;
+  mathify(el("wrong-body"));
+}
+
+/* ---------------- starred inside one subject ---------------- */
+function renderStarSubject(){
+  var name=view.starSub, s=subjectByName(name);
+  if(!s){ view.starSub=null; return renderStar(); }
+  var sl=listStarred(name);
+  var html=subjHead(name,"الأسئلة المميزة","data-star-back");
+  html += '<div class="sec" style="margin-top:16px">'
+    + '<div class="sec-head"><h2>أسئلة مميزة</h2><span class="hint">'+(sl.length?countLabel(sl.length):"")+'</span></div>'
+    + (sl.length ? sl.map(function(q){ return qRowHTML(q,"star"); }).join("")
+                 : '<div class="empty">مفيش أسئلة مميزة في المادة دي. اضغط النجمة جنب أي سؤال وهو هيتحفظ هنا.</div>')
+    + '</div>';
+  el("star-body").innerHTML=html;
+  mathify(el("star-body"));
+}
+
 /* ---------------- bank screen ---------------- */
 function renderBank(){
   if(view.bankSub){ renderSubjectScreen(); return; }
@@ -2065,7 +2105,13 @@ function renderBank(){
 }
 
 /* ---------------- mistakes screen ---------------- */
+function wrongIdsForSet(name){
+  return qsForName(name).filter(function(q){
+    var r=recOf(q.id); return r && (r.s==="wrong"||r.s==="skipped");
+  }).map(function(q){ return q.id; });
+}
 function renderWrong(){
+  if(view.wrongSub) return renderWrongSubject();
   var w=allWrong().length, html="";
   if(!w){
     html += noteCard("check","مفيش أخطاء مسجلة",
@@ -2074,21 +2120,13 @@ function renderWrong(){
   html += '<div class="sec" style="margin-top:'+(w?10:18)+'px">'
     + '<div class="sec-head"><h2>المواد</h2><span class="hint">'+(w?countLabel(w):"")+'</span></div>'
     + squaresHTML("wrong")+'</div>';
-  if(view.wrongSub){
-    var s=subjectByName(view.wrongSub), wl=listWrong(view.wrongSub);
-    if(s){
-      html += '<div class="sec"><div class="sec-head"><h2>'+esc(s.name)+'</h2><span class="hint">'+(wl.length?countLabel(wl.length):"")+'</span></div>';
-      html += wl.length ? wl.map(function(q){ return qRowHTML(q,"wrong"); }).join("")
-                        : '<div class="empty">مفيش أخطاء في المادة دي.</div>';
-      html += '</div>';
-    }
-  }
   el("wrong-body").innerHTML=html;
   mathify(el("wrong-body"));
 }
 
 /* ---------------- starred screen ---------------- */
 function renderStar(){
+  if(view.starSub) return renderStarSubject();
   var n=allStarred().length, html="";
   if(!n){
     html += noteCard("star","مفيش أسئلة مميزة",
@@ -2097,25 +2135,18 @@ function renderStar(){
   html += '<div class="sec" style="margin-top:'+(n?10:18)+'px">'
     + '<div class="sec-head"><h2>المواد</h2><span class="hint">'+(n?countLabel(n):"")+'</span></div>'
     + squaresHTML("star")+'</div>';
-  if(view.starSub){
-    var s=subjectByName(view.starSub), sl=listStarred(view.starSub);
-    if(s){
-      html += '<div class="sec"><div class="sec-head"><h2>'+esc(s.name)+'</h2><span class="hint">'+countLabel(sl.length)+'</span></div>'
-        + (sl.length ? sl.map(function(q){ return qRowHTML(q,"star"); }).join("")
-                     : '<div class="empty">مفيش أسئلة مميزة في المادة دي.</div>')
-        + '</div>';
-    }
-  }
   el("star-body").innerHTML=html;
   mathify(el("star-body"));
 }
 
 /* ---------------- quiz session ---------------- */
-function startQuiz(ids, subject, from){
+function startQuiz(ids, subject, from, review){
   ids=(ids||[]).filter(function(id){ return !!qById(id); });
   if(!ids.length){ toast("مفيش أسئلة لسه"); return; }
   quiz={ids:ids, i:0, subject:subject||"", from:from||"bank", picked:null, revealed:false,
-        answers:{}, result:{right:0,wrong:0,unanswered:0}, done:false};
+        answers:{}, result:{right:0,wrong:0,unanswered:0}, done:false,
+        review:!!review, pendingSubmit:false, blanks:[]};
+  document.body.classList.toggle("reviewmode",!!review);
   quizReturn=(from==="wrong")?"wrong":(from==="star")?"star":"bank";
   setView("quiz");
   renderQuiz();
@@ -2130,7 +2161,14 @@ function renderQuiz(){
     return '<button class="opt'+(i===quiz.picked?" on":"")+'" data-opt="'+i+'">'
       + '<span class="rd">✓</span><span class="tx" dir="auto">'+esc(c)+'</span></button>';
   }).join("");
-  el("quiz-body").innerHTML =
+  var numBox="";
+  if(quiz.review){
+    numBox='<div class="qnbox" aria-label="أرقام الأسئلة">'+quiz.ids.map(function(id,idx){
+      var a=quiz.answers[idx], blank=(a===null||a===undefined);
+      return '<button class="qnum'+(idx===quiz.i?" on":"")+(blank?" blank":"")+'" data-qjump="'+idx+'">'+(idx+1)+'</button>';
+    }).join("")+'</div>';
+  }
+  el("quiz-body").innerHTML = numBox +
       '<div class="qtop">'
     +   '<button class="qback" data-quiz-exit="1" aria-label="رجوع"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>'
     +   '<div class="mid"><b>'+esc(quiz.subject||"سؤال")+'</b><span>السؤال <span dir="ltr">'+n+'/'+total+'</span></span></div>'
@@ -2201,6 +2239,7 @@ function celebrate(){
 }
 function renderQuizDone(){
   el("qfoot").hidden=true;
+  document.body.classList.remove("reviewmode");
   /* Count from the answers themselves, never from running counters. */
   var __r=0,__w=0,__u=0;
   quiz.ids.forEach(function(id,i){
@@ -2257,45 +2296,72 @@ function submitAnswer(){
   if(ok) quiz.result.right++; else quiz.result.wrong++;
   save(); advanceQuiz();
 }
+function blankIndexes(){
+  if(!quiz) return [];
+  var out=[];
+  quiz.ids.forEach(function(id,idx){
+    var a=quiz.answers[idx];
+    if(a===null||a===undefined) out.push(idx);
+  });
+  return out;
+}
+function renderQuizWarning(){
+  el("qfoot").hidden=true;
+  var bl=quiz.blanks||blankIndexes();
+  el("quiz-body").innerHTML =
+      '<div class="qtop">'
+    +   '<button class="qback" data-quiz-exit="1" aria-label="رجوع"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>'
+    +   '<div class="mid"><b>'+esc(quiz.subject||"")+'</b><span>قبل التسليم</span></div>'
+    +   '<span style="width:40px;flex:none"></span>'
+    + '</div>'
+    + '<div class="qcard warncard">'
+    +   '<div class="warn-ic">'+iconSVG("list",22)+'</div>'
+    +   '<h3>فيه '+countLabel(bl.length)+' من غير إجابة</h3>'
+    +   '<p>لو سلّمت كده، الأسئلة دي بتتحسب غلط وتنزل في مراجعة الأخطاء.</p>'
+    +   '<div class="warn-nums">'+bl.map(function(idx){
+          return '<button class="qnum" data-qjump="'+idx+'">'+(idx+1)+'</button>';
+        }).join("")+'</div>'
+    +   '<div class="btns"><button class="btn" data-warn-answer="1">أجب عليهم</button>'
+    +     '<button class="btn primary" data-warn-submit="1">سلّم على كده</button></div>'
+    + '</div>';
+  mathify(el("quiz-body"));
+  window.scrollTo(0,0);
+}
 function advanceQuiz(){
   quiz.picked=null; quiz.revealed=false;
-  if(quiz.i+1>=quiz.ids.length) quiz.done=true; else quiz.i++;
+  if(quiz.i+1>=quiz.ids.length){
+    var bl=blankIndexes();
+    if(bl.length && !quiz.pendingSubmit){
+      quiz.pendingSubmit=true; quiz.blanks=bl; renderQuizWarning(); return;
+    }
+    quiz.done=true;
+  } else quiz.i++;
   renderQuiz(); renderWrong(); renderStar();
   window.scrollTo(0,0);
 }
 function exitQuiz(){
   quiz=null;
+  document.body.classList.remove("reviewmode");
   setView(quizReturn);
 }
 
 /* ---------------- first run ---------------- */
-var setupPick="";
 function setupInitial(){
   var n=el("setup-name"); var v=n?String(n.value||"").trim():"";
   return v? v.charAt(0) : (state.name?String(state.name).charAt(0):"؟");
 }
-function setupPreview(){
-  var p=el("setup-prev"); if(!p) return;
-  p.innerHTML = setupPick ? avatarSVG(setupPick,30) : '';
-}
 function renderSetup(){
-  setupPick=state.avatar||"";
   setupSchool=state.school||"lang";
   [].forEach.call(document.querySelectorAll("#setup-school .sch"),function(b){
     b.classList.toggle("on", b.getAttribute("data-school")===setupSchool);
   });
-  var g=el("setup-avs");
-  if(g){ g.innerHTML = AVATARS.map(function(a){
-    return '<button class="sav'+(setupPick===a.id?" on":"")+'" data-setup-avatar="'+a.id+'" aria-label="شكل">'+avatarSVG(a.id,58)+'</button>';
-  }).join(""); }
-  var n=el("setup-name"); if(n && !n.value) n.value=state.name||"";
-  setupPreview();
 }
+
 function finishSetup(){
   var n=el("setup-name");
   var nm=n?String(n.value||"").trim():"";
   if(!nm){ if(n) n.focus(); toast("اكتب اسمك الأول"); return; }
-  state.name=nm; state.avatar=setupPick||"";
+  state.name=nm;
   state.school=setupSchool||"lang";
   state.setupDone=true;
   save(); setView("home"); toast("أهلاً يا "+nm);
@@ -2324,18 +2390,11 @@ function setView(name){
 /* ---------------- quiz events ---------------- */
 document.addEventListener("click",function(ev){
   var t=ev.target;
-
+  if(!t || !t.closest) return;
   var sch=t.closest("[data-school]");
   if(sch){
     setupSchool=sch.getAttribute("data-school")||"lang";
     [].forEach.call(document.querySelectorAll("#setup-school .sch"),function(c){ c.classList.toggle("on",c===sch); });
-    return;
-  }
-  var sav=t.closest("[data-setup-avatar]");
-  if(sav){
-    setupPick=sav.getAttribute("data-setup-avatar")||"";
-    [].forEach.call(el("setup-avs").children,function(c){ c.classList.toggle("on",c===sav); });
-    setupPreview();
     return;
   }
   if(t.closest("[data-setup-go]")){ finishSetup(); return; }
@@ -2359,6 +2418,56 @@ document.addEventListener("click",function(ev){
   }
 
   if(t.closest("[data-bank-back]")){ view.bankSub=null; renderBank(); return; }
+  if(t.closest("[data-wrong-back]")){ view.wrongSub=null; renderWrong(); return; }
+  if(t.closest("[data-star-back]")){ view.starSub=null; renderStar(); return; }
+
+  var wEx=t.closest("[data-wrong-exam]");
+  if(wEx){
+    var wSub=wEx.getAttribute("data-wrong-exam-sub"), wN=parseInt(wEx.getAttribute("data-wrong-exam"),10);
+    var wIds=examQuestions(wSub,wN).filter(function(q){
+      var r=recOf(q.id); return r && (r.s==="wrong"||r.s==="skipped");
+    }).map(function(q){ return q.id; });
+    if(!wIds.length){ toast("مفيش أخطاء في الامتحان ده"); return; }
+    startQuiz(wIds,wSub+" · امتحان "+wN,"wrong",true);
+    return;
+  }
+  var wSet=t.closest("[data-wrong-set]");
+  if(wSet){
+    var wsSub=wSet.getAttribute("data-wrong-set-sub");
+    var wsIds=wrongIdsForSet(wsSub);
+    if(!wsIds.length){ toast("مفيش أخطاء في المادة دي"); return; }
+    startQuiz(wsIds,wsSub+" · مراجعة الأخطاء","wrong",true);
+    return;
+  }
+
+  var jump=t.closest("[data-qjump]");
+  if(jump && quiz){
+    var ji=parseInt(jump.getAttribute("data-qjump"),10);
+    if(ji>=0 && ji<quiz.ids.length){
+      quiz.i=ji; quiz.picked=(quiz.answers[ji]===undefined?null:quiz.answers[ji]); quiz.revealed=false;
+      renderQuiz();
+    }
+    return;
+  }
+  if(t.closest("[data-warn-answer]") && quiz){
+    quiz.pendingSubmit=false;
+    var b0=(quiz.blanks&&quiz.blanks.length)?quiz.blanks[0]:0;
+    quiz.i=b0; quiz.picked=null; quiz.revealed=false;
+    renderQuiz();
+    return;
+  }
+  if(t.closest("[data-warn-submit]") && quiz){
+    state.quiz=state.quiz||{};
+    (quiz.blanks||[]).forEach(function(idx){
+      var qid=quiz.ids[idx], prev=recOf(qid)||{};
+      state.quiz[qid]={s:"wrong", at:todayKey(), n:(prev.n||0)+1, a:null};
+      quiz.answers[idx]=null;
+    });
+    save();
+    quiz.pendingSubmit=false; quiz.done=true;
+    renderQuizDone(); renderWrong(); renderStar();
+    return;
+  }
 
   var exRow=t.closest("[data-exam]");
   if(exRow){
@@ -2404,13 +2513,13 @@ document.addEventListener("click",function(ev){
     else { state.stars[sid]=1; toast("اتضاف للمميزة"); }
     save();
     if(quiz && !quiz.done) renderQuiz();
+    else if(quiz && quiz.done) renderQuizDone();
     renderStar(); renderWrong();
     return;
   }
 });
 
 document.addEventListener("input",function(ev){
-  if(ev.target && ev.target.id==="setup-name") setupPreview();
 });
 document.addEventListener("keydown",function(ev){
   if(ev.key==="Enter" && ev.target && ev.target.id==="setup-name"){ ev.preventDefault(); finishSetup(); }
@@ -2731,14 +2840,6 @@ function openAllTasks(sid){
   el("a-close").addEventListener("click",closeSheet);
 }
 
-function avStripHTML(){
-  var cur=state.avatar||"";
-  var none='<button class="av none'+(cur?"":" on")+'" data-avatar="">'
-    + '<svg viewBox="0 0 48 48" width="44" height="44"><circle cx="24" cy="24" r="23" fill="#fff" stroke="#E0D8F8" stroke-width="1.6" stroke-dasharray="4 4"/>'
-    + '<path d="M15 33L33 15" stroke="#A6A1BC" stroke-width="1.6" stroke-linecap="round"/></svg></button>';
-  return '<div class="avrow">'+avRowHTML("b",cur,44,"data-avatar")+none+'</div>'
-    + '<div class="avrow">'+avRowHTML("g",cur,44,"data-avatar")+'</div>';
-}
 function notifyStatus(){
   try{
     if(typeof AndroidNotify==="undefined" || !AndroidNotify || !AndroidNotify.status) return null;
@@ -2771,11 +2872,19 @@ function pingSettingsHTML(){
       + '</div>';
   }catch(e){ return ''; }
 }
+function updateStatusText(){
+  var raw="";
+  try{ if(typeof AndroidApp!=="undefined" && AndroidApp && AndroidApp.updateStatus) raw=AndroidApp.updateStatus()||""; }catch(e){ raw=""; }
+  if(!raw) return "لسه ما فحصش. الفحص بيحصل لوحده كل مرة تفتح التطبيق.";
+  if(raw.indexOf("newer:")===0) return "فيه نسخة أحدث: "+raw.slice(6)+". الشريط فوق في الرئيسية بيظهر بزرار التحميل.";
+  if(raw.indexOf("same:")===0) return "إنت على آخر نسخة ("+raw.slice(5)+").";
+  if(raw.indexOf("api:")===0) return "جيت هاب رد "+raw.slice(4)+" على الفحص. جرّب تاني بعد شوية.";
+  if(raw.indexOf("net:")===0) return "الفحص ما وصلش لنت ("+raw.slice(4)+"). التطبيق شغال عادي من غير نت.";
+  if(raw.indexOf("err:")===0) return "الفحص وقف على خطأ ("+raw.slice(4)+").";
+  return raw;
+}
 function openSettings(){
   openSheet('<div class="sh-head"><h3>الإعدادات</h3></div>'
-    + '<div class="avhead"><div class="avprev" id="av-prev">'+(state.avatar?avatarSVG(state.avatar,58):'<span class="avempty">'+esc((state.name||"؟").charAt(0))+'</span>')+'</div>'
-    +   '<div class="avtxt"><b>الشكل</b><span>اختار الشكل اللي يعجبك، أو سيبها فاضية.</span></div></div>'
-    + '<div class="avrows" id="av-strip">'+avStripHTML()+'</div>'
     + '<div class="label">الاسم</div>'
     + '<div class="field"><input id="set-name" type="text" value="'+esc(state.name||"")+'" placeholder="اكتب اسمك"></div>'
     + '<div class="label">نوع المدرسة</div>'
@@ -2785,18 +2894,22 @@ function openSettings(){
     + '</div>'
     + notifySettingsHTML()
     + '<div class="dlist">'
+    + '<div class="ditem"><span class="nm">التحديث</span><button class="chip" id="up-check">افحص دلوقتي</button></div>'
+    + '<div class="ditem"><span class="subline" id="up-status">'+esc(updateStatusText())+'</span></div>'
     + '<div class="ditem"><span class="nm">النسخة</span><span class="subline">'+APP_VERSION+'</span></div>'
     + '<div class="ditem"><span class="nm">التطبيق شغال من غير نت، وكل حاجة محفوظة على الجهاز.</span></div>'
     + '<div class="ditem"><span class="nm">صور المواد</span></div>'
     + '<div class="ditem"><span class="subline">الأعلام الألماني والفرنساوي والإنجليزي مرسومة للتطبيق. صورة الأرض من ناسا (ملك عام)، الفرجار (ماث) CC BY-SA 3.0، الدفتر والمكتبة CC0. باقي الصور مختارة للتطبيق.</span></div>'
     + '<div class="btns"><button class="btn" id="x-close">تمام</button><button class="btn danger" id="x-reset">امسح كل البيانات</button></div>');
-  el("av-strip").addEventListener("click",function(ev){
-    var b=ev.target.closest("[data-avatar]"); if(!b) return;
-    state.avatar=b.getAttribute("data-avatar")||"";
-    save();
-    el("av-prev").innerHTML = state.avatar?avatarSVG(state.avatar,58):'<span class="avempty">'+esc((state.name||"؟").charAt(0))+'</span>';
-    [].forEach.call(this.children,function(c){ c.classList.toggle("on",c===b); });
-    renderHome();
+  var upBtn=el("up-check");
+  if(upBtn) upBtn.addEventListener("click",function(){
+    try{ if(typeof AndroidApp!=="undefined" && AndroidApp && AndroidApp.checkUpdate) AndroidApp.checkUpdate(); }catch(e){}
+    setTimeout(function(){
+      var t=el("up-status"); if(t) t.textContent=updateStatusText();
+    },1600);
+    setTimeout(function(){
+      var t=el("up-status"); if(t) t.textContent=updateStatusText();
+    },4000);
   });
   var schBtn=el("sch-btn");
   if(schBtn) schBtn.addEventListener("click",function(){
@@ -2998,15 +3111,24 @@ window.__updateAvailable=function(ver,url){
 };
 
 (function(){
-  try{
-    if(typeof AndroidApp!=="undefined" && AndroidApp.pendingUpdate){
-      var raw=AndroidApp.pendingUpdate();
-      if(raw){
-        var o=JSON.parse(raw);
-        if(o && o.version && o.url && window.__updateAvailable) window.__updateAvailable(o.version,o.url);
+  /* The native check answers on its own thread and can land either before this page is ready or
+     just after it. Pull it now, then again a few times, so the strip can never be missed. */
+  function pullUpdate(){
+    try{
+      if(typeof AndroidApp!=="undefined" && AndroidApp.pendingUpdate){
+        var raw=AndroidApp.pendingUpdate();
+        if(raw){
+          var o=JSON.parse(raw);
+          if(o && o.version && o.url && window.__updateAvailable) window.__updateAvailable(o.version,o.url);
+        }
       }
-    }
-  }catch(e){}
+    }catch(e){}
+  }
+  window.__pullUpdate=pullUpdate;
+  pullUpdate();
+  setTimeout(pullUpdate,1200);
+  setTimeout(pullUpdate,3500);
+  document.addEventListener("visibilitychange",function(){ if(!document.hidden) pullUpdate(); });
 })();
 
 var lpTimer=null, lpFired=false;

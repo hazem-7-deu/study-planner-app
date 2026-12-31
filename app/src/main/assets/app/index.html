@@ -1797,7 +1797,7 @@ function openSubjectSheet(sid){
   el("s-colors").addEventListener("click",function(ev){
     var b=ev.target.closest("[data-color]"); if(!b) return;
     pickedColor=b.getAttribute("data-color");
-    [].forEach.call(this.children,function(c){ c.classList.toggle("on",c===b); });
+    [].forEach.call(this.querySelectorAll(".av"),function(c){ c.classList.toggle("on",c===b); });
   });
   el("s-cancel").addEventListener("click",closeSheet);
   el("s-save").addEventListener("click",function(){

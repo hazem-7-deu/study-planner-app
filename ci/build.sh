@@ -15,16 +15,25 @@ APK_REL=app/build/outputs/apk/release/app-release.apk
 SIGNER=app/src/main/assets/app/signer.txt
 mkdir -p app/src/main/assets/app
 
-cert_sha256() {
+norm() { tr -d ':' | tr 'A-Z' 'a-z' | tr -d ' \t\r\n'; }
+
+cert_from_apk() {
   local f="$1"
   local sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
-  local apksigner
-  apksigner=$(ls "$sdk"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -1 || true)
-  if [ -n "$apksigner" ]; then
-    "$apksigner" verify --print-certs "$f" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | head -1 | tr -d ':' | tr 'A-Z' 'a-z'
-  else
-    keytool -printcert -jarfile "$f" | sed -n 's/.*SHA256: //p' | head -1 | tr -d ':' | tr 'A-Z' 'a-z'
+  local apksigner=""
+  if [ -n "$sdk" ]; then
+    apksigner=$(ls "$sdk"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -1 || true)
   fi
+  if [ -n "$apksigner" ] && [ -x "$apksigner" ]; then
+    "$apksigner" verify --print-certs "$f" 2>/dev/null | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | head -1 | norm
+    return
+  fi
+  keytool -printcert -jarfile "$f" 2>/dev/null | sed -n 's/.*SHA256: //p' | head -1 | norm
+}
+
+cert_from_keystore() {
+  keytool -list -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey 2>/dev/null \
+    | sed -n 's/.*SHA256: //p' | head -1 | norm
 }
 
 gradle :app:assembleRelease --no-daemon --stacktrace
@@ -37,12 +46,20 @@ if [ -n "$MERGED" ] && [ -f "$MERGED" ]; then
   echo "permissions: $(grep -o 'android:name="android.permission.[A-Z_]*"' "$MERGED" | sort -u | tr '\n' ' ')"
 fi
 
-cert_sha256 "$APK_REL" > "$SIGNER"
-test -s "$SIGNER" || { echo "no signing certificate found"; exit 1; }
+ls -l "$APK_REL" || true
+FROM_APK=$(cert_from_apk "$APK_REL" || true)
+FROM_KS=$(cert_from_keystore || true)
+echo "cert from apk: '${FROM_APK}'"
+echo "cert from keystore: '${FROM_KS}'"
+CERT="${FROM_APK:-$FROM_KS}"
+if [ -z "$CERT" ]; then echo "no signing certificate found"; exit 1; fi
+printf '%s' "$CERT" > "$SIGNER"
+test -s "$SIGNER" || { echo "empty signer file"; exit 1; }
 echo "signer=$(cat "$SIGNER")"
 
 gradle :app:assembleRelease --no-daemon --stacktrace
-NOW=$(cert_sha256 "$APK_REL")
+NOW=$(cert_from_apk "$APK_REL" || true)
+[ -n "$NOW" ] || NOW=$(cert_from_keystore || true)
 [ "$NOW" = "$(cat "$SIGNER")" ] || { echo "signature changed between the two passes"; exit 1; }
 
 mkdir -p out

@@ -19,7 +19,6 @@ import java.io.FileInputStream;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
-import java.util.Collections;
 import java.util.Date;
 import java.util.Locale;
 
@@ -119,13 +118,24 @@ final class Notify {
 
     /** The day's plan, one block per subject, one line per task, straight from the stored state. */
     static String planText(Context c) {
-        String raw = StoreFile.read(c, "planner.json");
-        if (raw.length() == 0) return "لسه مفيش خطة محفوظة. افتح التطبيق وسجّل مهامك.";
+        return planText(StoreFile.read(c, "planner.json"), today());
+    }
+
+    /** Today as the stored state writes it: yyyy-MM-dd. */
+    static String today() {
+        return new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
+    }
+
+    /**
+     * The plan for one day. A task belongs to every day inside its span (from..to), so a task
+     * running all week is still in Thursday's text. Lines come out in real time order.
+     */
+    static String planText(String raw, String today) {
+        if (raw == null || raw.length() == 0) return "لسه مفيش خطة محفوظة. افتح التطبيق وسجّل مهامك.";
         try {
             JSONObject root = new JSONObject(raw);
             JSONArray subs = root.optJSONArray("subjects");
             if (subs == null) return "لسه مفيش خطة محفوظة. افتح التطبيق وسجّل مهامك.";
-            String today = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
             StringBuilder sb = new StringBuilder();
             int count = 0;
             for (int i = 0; i < subs.length(); i++) {
@@ -133,16 +143,27 @@ final class Notify {
                 JSONArray tasks = s.optJSONArray("tasks");
                 if (tasks == null) continue;
                 ArrayList<String> lines = new ArrayList<>();
+                ArrayList<Integer> at = new ArrayList<>();
                 for (int j = 0; j < tasks.length(); j++) {
                     JSONObject t = tasks.getJSONObject(j);
-                    if (!today.equals(t.optString("date", ""))) continue;
+                    if (!spans(t, today)) continue;
                     String time = twelveHour(t.optString("time", ""));
                     String title = t.optString("title", "");
-                    boolean done = t.optBoolean("done", false);
-                    lines.add((time.length() > 0 ? time + "  " : "") + title + (done ? "  ✓" : ""));
+                    String line = (time.length() > 0 ? time + "  " : "") + title + (doneOn(t, today) ? "  ✓" : "");
+                    int minute = minutes(t.optString("time", ""));
+                    int k = lines.size();
+                    lines.add(line);
+                    at.add(minute);
+                    // real time order: an untimed task first, then 7:00 before 10:00
+                    while (k > 0 && at.get(k - 1) > minute) {
+                        lines.set(k, lines.get(k - 1));
+                        at.set(k, at.get(k - 1));
+                        k--;
+                    }
+                    lines.set(k, line);
+                    at.set(k, minute);
                 }
                 if (lines.isEmpty()) continue;
-                Collections.sort(lines);
                 sb.append(s.optString("name", "")).append("\n");
                 for (int k = 0; k < lines.size(); k++) sb.append("• ").append(lines.get(k)).append("\n");
                 count += lines.size();
@@ -151,6 +172,47 @@ final class Notify {
             return sb.toString().trim();
         } catch (Exception e) {
             return "خطة النهاردة جاهزة في التطبيق.";
+        }
+    }
+
+    /** True when the day falls inside the task's span (from..to), or on its single day. */
+    static boolean spans(JSONObject t, String day) {
+        String a = t.optString("from", "");
+        String b = t.optString("to", "");
+        if (a.length() == 0) a = t.optString("date", "");
+        if (b.length() == 0) b = t.optString("date", "");
+        if (a.length() == 0) a = b;
+        if (b.length() == 0) b = a;
+        if (a.length() == 0 || b.length() == 0) return false;
+        if (a.compareTo(b) > 0) { String x = a; a = b; b = x; }
+        return day.compareTo(a) >= 0 && day.compareTo(b) <= 0;
+    }
+
+    /** Whether the app shows the task ticked on that day: a weekly task keeps one tick per day. */
+    static boolean doneOn(JSONObject t, String day) {
+        JSONObject dd = t.optJSONObject("doneDays");
+        if ("week".equals(t.optString("repeat", ""))) {
+            if (dd == null || !dd.has(day)) return false;
+            Object v = dd.opt(day);
+            if (v instanceof Boolean) return ((Boolean) v).booleanValue();
+            if (v instanceof Number) return ((Number) v).doubleValue() != 0;
+            String str = String.valueOf(v);
+            return v != null && str.length() > 0 && !"0".equals(str) && !"false".equals(str);
+        }
+        return t.optBoolean("done", false);
+    }
+
+    /** 24-hour "7:05" as minutes past midnight, or -1 when the task has no time. */
+    static int minutes(String hhmm) {
+        if (hhmm == null || hhmm.length() == 0) return -1;
+        String[] p = hhmm.split(":");
+        try {
+            int h = Integer.parseInt(p[0].trim());
+            int m = p.length > 1 ? Integer.parseInt(p[1].trim()) : 0;
+            if (h < 0 || h > 23 || m < 0 || m > 59) return -1;
+            return h * 60 + m;
+        } catch (Exception e) {
+            return -1;
         }
     }
 

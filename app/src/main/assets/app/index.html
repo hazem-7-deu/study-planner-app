@@ -3430,11 +3430,21 @@ function openSheet(html,opts){
   if(!sheetOpen){ sheetOpen=true; try{ history.pushState({sheet:1},""); }catch(e){} }
   if(opts.focus){ setTimeout(function(){ var f=sheetIn.querySelector(opts.focus); if(f) f.focus(); },280); }
 }
+/* closing a sheet pops the history entry it pushed; a sheet that reopens in the same tick
+   (pick a time, pick the days) must survive that pop instead of being closed by it. */
+var sheetReopen=false;
 function closeSheet(){
   sheet.classList.remove("on"); backdrop.classList.remove("on");
-  if(sheetOpen){ sheetOpen=false; try{ if(history.state&&history.state.sheet) history.back(); }catch(e){} }
+  if(sheetOpen){
+    sheetOpen=false;
+    try{ if(history.state&&history.state.sheet){ sheetReopen=true; history.back(); setTimeout(function(){ sheetReopen=false; },600); } }catch(e){}
+  }
 }
-window.addEventListener("popstate",function(){ if(delCard){ setDeleteState(delCard,false); return; } if(sheetOpen){ sheetOpen=false; sheet.classList.remove("on"); backdrop.classList.remove("on"); } });
+window.addEventListener("popstate",function(){
+  if(sheetReopen){ sheetReopen=false; return; }
+  if(delCard){ setDeleteState(delCard,false); return; }
+  if(sheetOpen){ sheetOpen=false; sheet.classList.remove("on"); backdrop.classList.remove("on"); }
+});
 backdrop.addEventListener("click",closeSheet);
 
 function openTaskSheetAgain(sid, tid, keep){
@@ -3484,9 +3494,12 @@ function openTaskSheet(sid, tid, keep){
   );
   el("t-time").addEventListener("click",function(){
     var btn=el("t-time");
+    /* the picker replaces the sheet, so keep the title and the days before it opens */
+    var dBtn=el("t-date"), keepTitle=el("t-title")?el("t-title").value:"";
+    var keepFrom=dBtn?(dBtn.getAttribute("data-from")||view.date):view.date;
+    var keepTo=dBtn?(dBtn.getAttribute("data-to")||view.date):view.date;
     openTimePicker(btn.getAttribute("data-val")||"", function(v){
-      btn.setAttribute("data-val", v); btn.textContent=fmtTime(v);
-      openTaskSheetAgain(sid, tid, {title:el("t-title")?el("t-title").value:"", time:v, date:el("t-date")?el("t-date").getAttribute("data-val"):view.date, repeat:(document.querySelector("#t-rep .segbtn.on")?document.querySelector("#t-rep .segbtn.on").getAttribute("data-rep"):""), len:el("t-len")?el("t-len").value:undefined, days:chosenDaysOrUndef()});
+      openTaskSheetAgain(sid, tid, {title:keepTitle, time:v, from:keepFrom, to:keepTo});
     });
   });
   el("t-date").addEventListener("click",function(){
@@ -3879,10 +3892,15 @@ function openSettings(){
   if(ntTime) ntTime.addEventListener("click",function(){
     var btn=el("nt-time");
     openTimePicker(btn.getAttribute("data-val")||"07:00", function(v){
-      btn.setAttribute("data-val", v); btn.textContent=fmtTime(v);
       var on=el("nt-on")?el("nt-on").checked:true;
       var p=v.split(":");
       try{ AndroidNotify.configure(!!on, parseInt(p[0],10), parseInt(p[1],10)); }catch(e){}
+      /* the picker closes the sheet, so open settings again on the notification block */
+      openSettings();
+      var row=el("nt-time");
+      if(row){ row.setAttribute("data-val", v); row.textContent=fmtTime(v); }
+      var si=el("sheet-in");
+      if(si && row){ try{ si.scrollTop=Math.max(0, row.offsetTop-180); }catch(e){} }
       toast("التنبيه الساعة "+fmtTime(v));
     });
   });

@@ -1,0 +1,28 @@
+name: Update strip check
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  strip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Enable KVM
+        run: bash ci/kvm.sh
+      - name: Install the published 2.5, open it, then install the newest build on top
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: bash ci/strip-check.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: strip-evidence
+          path: strip/

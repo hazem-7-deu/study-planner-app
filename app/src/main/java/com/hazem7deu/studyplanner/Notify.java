@@ -136,7 +136,7 @@ final class Notify {
                 for (int j = 0; j < tasks.length(); j++) {
                     JSONObject t = tasks.getJSONObject(j);
                     if (!today.equals(t.optString("date", ""))) continue;
-                    String time = t.optString("time", "");
+                    String time = twelveHour(t.optString("time", ""));
                     String title = t.optString("title", "");
                     boolean done = t.optBoolean("done", false);
                     lines.add((time.length() > 0 ? time + "  " : "") + title + (done ? "  ✓" : ""));
@@ -151,6 +151,22 @@ final class Notify {
             return sb.toString().trim();
         } catch (Exception e) {
             return "خطة النهاردة جاهزة في التطبيق.";
+        }
+    }
+
+    /** 24-hour "14:30" as the app shows it: 12-hour with Arabic ص/م and Latin digits. */
+    static String twelveHour(String hhmm) {
+        if (hhmm == null || hhmm.length() == 0) return "";
+        String[] p = hhmm.split(":");
+        try {
+            int h = Integer.parseInt(p[0].trim());
+            int m = p.length > 1 ? Integer.parseInt(p[1].trim()) : 0;
+            String ap = h < 12 ? "ص" : "م";
+            int h12 = h % 12;
+            if (h12 == 0) h12 = 12;
+            return h12 + ":" + (m < 10 ? "0" + m : "" + m) + " " + ap;
+        } catch (Exception e) {
+            return hhmm;
         }
     }
 

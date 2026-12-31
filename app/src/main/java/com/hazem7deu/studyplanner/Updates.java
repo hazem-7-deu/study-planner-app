@@ -22,7 +22,36 @@ final class Updates {
 
     private static final String LATEST = "https://api.github.com/repos/hazem7-deu/study-planner-app/releases/latest";
 
+    /** The last answer from the server, kept so the page can pull it whenever it is ready. */
+    private static volatile String pendingVersion = "";
+    private static volatile String pendingUrl = "";
+
     private Updates() {}
+
+    static String pendingJson() {
+        if (pendingVersion.length() == 0 || pendingUrl.length() == 0) return "";
+        try {
+            JSONObject o = new JSONObject();
+            o.put("version", pendingVersion);
+            o.put("url", pendingUrl);
+            return o.toString();
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    /** Hand the notice to the page; safe to call repeatedly, the page ignores a repeat. */
+    static void deliver(WebView web) {
+        if (web == null) return;
+        String v = pendingVersion, u = pendingUrl;
+        if (v.length() == 0 || u.length() == 0) return;
+        String js = "window.__updateAvailable&&window.__updateAvailable("
+                + JSONObject.quote(v) + "," + JSONObject.quote(u) + ")";
+        try {
+            web.evaluateJavascript(js, null);
+        } catch (Exception ignored) {
+        }
+    }
 
     static void check(final Activity activity, final WebView web, final String current) {
         if (web == null) return;
@@ -60,13 +89,12 @@ final class Updates {
                     }
                     if (!url.startsWith("https://github.com/hazem-7-deu/study-planner-app/releases/")) return;
                     final String fv = tag, fu = url;
+                    pendingVersion = fv;
+                    pendingUrl = fu;
                     activity.runOnUiThread(new Runnable() {
                         @Override
                         public void run() {
-                            if (web == null) return;
-                            String js = "window.__updateAvailable&&window.__updateAvailable("
-                                    + JSONObject.quote(fv) + "," + JSONObject.quote(fu) + ")";
-                            web.evaluateJavascript(js, null);
+                            deliver(web);
                         }
                     });
                 } catch (Exception ignored) {

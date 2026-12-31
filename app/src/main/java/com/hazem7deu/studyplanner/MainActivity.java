@@ -2,6 +2,8 @@ package com.hazem7deu.studyplanner;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
@@ -20,6 +22,9 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
+
+import android.util.Base64;
 
 import org.json.JSONObject;
 
@@ -43,6 +48,7 @@ public class MainActivity extends Activity {
     private static final String BANK_FILE = "questions.json";
 
     private WebView webView;
+    private static final int REQ_PHOTO = 11;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -71,6 +77,13 @@ public class MainActivity extends Activity {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
                 return assetLoader.shouldInterceptRequest(request.getUrl());
+            }
+
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                super.onPageFinished(view, url);
+                // the check may have finished before the page defined its hook: hand it over now
+                Updates.deliver(view);
             }
         });
 
@@ -199,6 +212,33 @@ public class MainActivity extends Activity {
     }
 
     public class AppBridge {
+        /**
+         * The system photo picker: it hands back one image and grants no storage or media
+         * permission. The image is copied into the app's own storage (as a small data URL inside
+         * the planner state) so it survives the original being deleted.
+         */
+        @JavascriptInterface
+        public void pickPhoto() {
+            try {
+                Intent i;
+                if (Build.VERSION.SDK_INT >= 33) {
+                    i = new Intent("android.provider.action.PICK_IMAGES");
+                } else {
+                    i = new Intent(Intent.ACTION_GET_CONTENT);
+                    i.addCategory(Intent.CATEGORY_OPENABLE);
+                }
+                i.setType("image/*");
+                startActivityForResult(i, REQ_PHOTO);
+            } catch (Exception ignored) {
+            }
+        }
+
+        /** The page pulls this on load in case the check landed before it was ready. */
+        @JavascriptInterface
+        public String pendingUpdate() {
+            return Updates.pendingJson();
+        }
+
         @JavascriptInterface
         public boolean pingEnabled() {
             return InstallPing.allowed(MainActivity.this);
@@ -224,6 +264,44 @@ public class MainActivity extends Activity {
 
     public WebView getWebView() {
         return webView;
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // a fresh look at the releases each time the app comes forward, so a version published
+        // while the app was in the background is not missed
+        Updates.check(this, webView, versionName());
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != REQ_PHOTO || resultCode != RESULT_OK || data == null || data.getData() == null) return;
+        InputStream in = null;
+        try {
+            in = getContentResolver().openInputStream(data.getData());
+            Bitmap bmp = BitmapFactory.decodeStream(in);
+            if (bmp == null) return;
+            int longest = Math.max(bmp.getWidth(), bmp.getHeight());
+            float scale = longest > 256 ? 256f / longest : 1f;
+            Bitmap small = Bitmap.createScaledBitmap(bmp,
+                    Math.max(1, Math.round(bmp.getWidth() * scale)),
+                    Math.max(1, Math.round(bmp.getHeight() * scale)), true);
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            small.compress(Bitmap.CompressFormat.JPEG, 82, out);
+            String b64 = Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP);
+            final String js = "window.__photoPicked&&window.__photoPicked('data:image/jpeg;base64," + b64 + "')";
+            if (webView != null) webView.post(new Runnable() {
+                @Override
+                public void run() {
+                    webView.evaluateJavascript(js, null);
+                }
+            });
+        } catch (Exception ignored) {
+        } finally {
+            if (in != null) { try { in.close(); } catch (Exception ignored) {} }
+        }
     }
 
     @Override

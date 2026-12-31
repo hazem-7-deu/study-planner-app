@@ -6,6 +6,8 @@
 <meta name="theme-color" content="#F4F1FF">
 <title>مذاكرتي</title>
 <link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="katex/katex.min.css">
+<script src="katex/katex.min.js"></script>
 <style>
 :root{
   --bg:#F4F1FF;
@@ -778,6 +780,41 @@ body.setupmode .wrap{padding-bottom:40px}
 .qwrong .qw-a{color:#D8434F;font-weight:600}
 .qwrong .qw-r{color:var(--green);font-weight:600}
 
+/* ---------- in-app Arabic pickers (no platform dialogs) ---------- */
+.pickfield{display:flex;align-items:center;justify-content:center;min-height:46px;font-size:14px;font-weight:600;color:var(--purple);background:var(--soft2);border-radius:14px;border:1px solid var(--line);width:100%}
+.pkrow{display:flex;gap:10px;height:196px;margin:8px 0 2px}
+.pkcol{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:2px}
+.pkcol::-webkit-scrollbar{display:none}
+.pkcol.pk-ap{flex:0 0 72px}
+.pk{padding:10px 0;border-radius:12px;background:var(--soft2);color:var(--ink);font-size:14px;font-weight:600;text-align:center;flex:none}
+.pk.on{background:linear-gradient(135deg,var(--purple),var(--purple2));color:#fff}
+.pkprev{text-align:center;font-size:16px;font-weight:700;color:var(--purple);padding:8px 0 2px}
+.pkcal-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 0 8px}
+.pkcal-head b{font-size:14px}
+.pkcal-head button{width:34px;height:34px;border-radius:11px;background:var(--soft2);color:var(--purple);display:grid;place-items:center;font-size:16px}
+.pkcal .cal-grid{gap:3px}
+.pkcal .day{aspect-ratio:auto;height:34px;border-radius:10px;font-size:12.5px}
+.pkcal .cal-grid .wd{font-size:9.5px;padding:3px 0}
+
+/* first-run: school choice */
+.schools{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:2px 0 4px}
+.sch{padding:13px 10px;border-radius:15px;background:#fff;border:1.5px solid var(--line);font-size:13px;font-weight:600;color:var(--muted)}
+.sch.on{border-color:var(--purple);background:var(--soft);color:var(--purple);box-shadow:0 8px 18px rgba(108,76,241,.16)}
+/* subject cards reused on the questions screens */
+.cardsrow.subrow{grid-template-columns:repeat(3,1fr);gap:10px}
+@media (min-width:700px){ .cardsrow.subrow{grid-template-columns:repeat(6,1fr)} }
+.cardsrow.subrow .pcard{min-height:118px}
+.cardsrow.subrow .pcard .ph{height:46px}
+
+/* a subject's own picture, when he picked one */
+.pcard .ph.hasphoto{border-radius:14px;overflow:hidden}
+.pcard .ph.hasphoto img{width:100%;height:100%;object-fit:cover;display:block;border-radius:14px}
+.photorow{display:flex;align-items:center;gap:10px;margin:2px 0 6px}
+.photorow .photoprev{flex:none;width:46px;height:46px;border-radius:14px;overflow:hidden;background:var(--soft2);display:grid;place-items:center}
+.photorow .photoprev img{width:100%;height:100%;object-fit:cover}
+.photorow .pickfield{flex:1}
+.photorow .mini{flex:none;padding:9px 12px;border-radius:12px;background:#F4F0FF;color:var(--purple);font-size:12px;font-weight:600}
+
 </style>
 </head>
 <body>
@@ -794,6 +831,11 @@ body.setupmode .wrap{padding-bottom:40px}
       <div class="field"><input id="setup-name" type="text" placeholder="اكتب اسمك" autocomplete="off" autocapitalize="words"></div>
       <div class="labelrow"><span class="label">اختار شكل</span><span class="picked" id="setup-prev"></span></div>
       <div class="setup-grid" id="setup-avs"></div>
+      <div class="label">نوع المدرسة</div>
+      <div class="schools" id="setup-school">
+        <button class="sch" data-school="lang">مدرسة لغات</button>
+        <button class="sch" data-school="ar">مدرسة عربي</button>
+      </div>
       <button class="setup-go" id="setup-go" data-setup-go="1">يلا نبدأ</button>
       <div class="setup-note">تقدر تغيّر الاسم والشكل في أي وقت من الإعدادات.</div>
     </div>
@@ -923,9 +965,6 @@ body.setupmode .wrap{padding-bottom:40px}
   <button class="tab on" data-tab="home">
     <span class="icwrap"><svg viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19z"/><path d="M9.5 20.5v-6h5v6"/></svg></span>
     الرئيسية</button>
-  <button class="tab" data-tab="subjects">
-    <span class="icwrap"><svg viewBox="0 0 24 24"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4H19v13.5H6.5A2.5 2.5 0 0 0 4 20z"/><path d="M4 17.5A2.5 2.5 0 0 1 6.5 15H19"/></svg></span>
-    المواد</button>
   <button class="tab" data-tab="bank">
     <span class="icwrap"><svg viewBox="0 0 24 24"><rect x="4" y="3.5" width="16" height="17" rx="3"/><path d="M8 8.5h8M8 12h8M8 15.5h4.5"/></svg></span>
     الأسئلة</button>
@@ -982,6 +1021,14 @@ var SUBJ_PRESETS=[
   {name:"أحياء",  icon:"leaf",  color:"#3AA76D"},
   {name:"جيولوجيا",icon:"rock", color:"#B4763C"}
 ];
+var SCHOOL_AR={};
+SCHOOL_AR.lang={"فيزياء":"Physics","كيمياء":"Chemistry","أحياء":"Biology","جيولوجيا":"Geology"};
+SCHOOL_AR.ar={"فيزياء":"فيزيا","كيمياء":"كيميا"};
+function subjLabel(name){
+  var n=normName(name);
+  var m=SCHOOL_AR[state && state.school==="ar" ? "ar" : "lang"]||{};
+  return m[n]||n;
+}
 var WD=["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
 var MONTHS=["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
 var WEEK_ORDER=[6,0,1,2,3,4,5];
@@ -993,6 +1040,94 @@ function key(d){ return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDat
 function parse(k){ var p=k.split("-"); return new Date(+p[0],+p[1]-1,+p[2]); }
 function todayKey(){ return key(new Date()); }
 function fmtDay(k){ var d=parse(k); return WD[d.getDay()]+" "+d.getDate()+" "+MONTHS[d.getMonth()]; }
+
+/* ---------------- times and dates: Latin digits, 12-hour clock, in-app pickers ---------------- */
+function pad2(n){ return n<10 ? "0"+n : ""+n; }
+function fmtTime(hhmm){
+  if(!hhmm) return "";
+  var p=String(hhmm).split(":");
+  var h=parseInt(p[0],10), m=parseInt(p[1],10);
+  if(isNaN(h)) return "";
+  if(isNaN(m)) m=0;
+  var ap=(h<12)?"ص":"م";
+  var h12=h%12; if(h12===0) h12=12;
+  return h12+":"+pad2(m)+" "+ap;
+}
+function splitTime(hhmm){
+  var p=String(hhmm||"07:00").split(":");
+  var h=parseInt(p[0],10); if(isNaN(h)) h=7;
+  var m=parseInt(p[1],10); if(isNaN(m)) m=0;
+  return {h24:h, m:m};
+}
+function joinTime(h12, m, ap){
+  var h=parseInt(h12,10); if(h===12) h=0;
+  if(ap===1) h+=12;
+  return pad2(h)+":"+pad2(parseInt(m,10)||0);
+}
+function openTimePicker(cur, onDone){
+  var t=splitTime(cur);
+  var ap=(t.h24<12)?0:1;
+  var h12=t.h24%12; if(h12===0) h12=12;
+  var sel={h:h12, m:t.m, ap:ap};
+  var hours="", mins="";
+  for(var i=1;i<=12;i++) hours+='<button class="pk'+(i===h12?" on":"")+'" data-h="'+i+'">'+i+'</button>';
+  for(var j=0;j<60;j+=5) mins+='<button class="pk'+(j===t.m?" on":"")+'" data-m="'+j+'">'+pad2(j)+'</button>';
+  openSheet('<div class="sh-head"><h3>الوقت</h3></div>'
+    + '<div class="pkrow">'
+    +   '<div class="pkcol" id="pk-h">'+hours+'</div>'
+    +   '<div class="pkcol" id="pk-m">'+mins+'</div>'
+    +   '<div class="pkcol pk-ap" id="pk-ap">'
+    +     '<button class="pk'+(ap===0?" on":"")+'" data-ap="0">ص</button>'
+    +     '<button class="pk'+(ap===1?" on":"")+'" data-ap="1">م</button>'
+    +   '</div>'
+    + '</div>'
+    + '<div class="pkprev" id="pk-prev">'+fmtTime(joinTime(h12,t.m,ap))+'</div>'
+    + '<div class="btns"><button class="btn" id="pk-cancel">إلغاء</button>'
+    +   '<button class="btn primary" id="pk-save">حفظ</button></div>');
+  function refresh(){
+    el("pk-prev").textContent = fmtTime(joinTime(sel.h, sel.m, sel.ap));
+    [].forEach.call(document.querySelectorAll("#pk-h .pk"),function(b){ b.classList.toggle("on", +b.getAttribute("data-h")===sel.h); });
+    [].forEach.call(document.querySelectorAll("#pk-m .pk"),function(b){ b.classList.toggle("on", +b.getAttribute("data-m")===sel.m); });
+    [].forEach.call(document.querySelectorAll("#pk-ap .pk"),function(b){ b.classList.toggle("on", +b.getAttribute("data-ap")===sel.ap); });
+  }
+  el("pk-h").addEventListener("click",function(ev){ var b=ev.target.closest("[data-h]"); if(!b) return; sel.h=+b.getAttribute("data-h"); refresh(); });
+  el("pk-m").addEventListener("click",function(ev){ var b=ev.target.closest("[data-m]"); if(!b) return; sel.m=+b.getAttribute("data-m"); refresh(); });
+  el("pk-ap").addEventListener("click",function(ev){ var b=ev.target.closest("[data-ap]"); if(!b) return; sel.ap=+b.getAttribute("data-ap"); refresh(); });
+  el("pk-cancel").addEventListener("click",closeSheet);
+  el("pk-save").addEventListener("click",function(){ var v=joinTime(sel.h,sel.m,sel.ap); closeSheet(); onDone(v); });
+}
+function openDatePicker(cur, onDone){
+  var start=parse(cur||todayKey());
+  var v={y:start.getFullYear(), m:start.getMonth(), d:start.getDate()};
+  function draw(){
+    var html='<div class="sh-head"><h3>التاريخ</h3></div>'
+      + '<div class="pkcal"><div class="pkcal-head"><button id="pk-prev-m">‹</button><b>'+MONTHS[v.m]+' '+v.y+'</b><button id="pk-next-m">›</button></div>'
+      + '<div class="cal-grid">'+WEEK_ORDER.map(function(dw){ return '<div class="wd">'+WD[dw]+'</div>'; }).join("")
+      + (function(){
+          var first=new Date(v.y,v.m,1), lead=(first.getDay()+1)%7, days=new Date(v.y,v.m+1,0).getDate(), out="";
+          for(var i=0;i<lead;i++) out+='<div class="day mut"></div>';
+          for(var d=1;d<=days;d++){
+            var k=v.y+"-"+pad2(v.m+1)+"-"+pad2(d);
+            out+='<button class="day'+(d===v.d?" sel":"")+'" data-pkd="'+d+'">'+d+'</button>';
+          }
+          return out;
+        })()
+      + '</div></div>'
+      + '<div class="btns"><button class="btn" id="pk-dcancel">إلغاء</button>'
+      + '<button class="btn primary" id="pk-dsave">حفظ</button></div>';
+    el("sheet-in").innerHTML=html;
+    el("pk-prev-m").addEventListener("click",function(){ v.m--; if(v.m<0){v.m=11;v.y--;} draw(); });
+    el("pk-next-m").addEventListener("click",function(){ v.m++; if(v.m>11){v.m=0;v.y++;} draw(); });
+    el("pk-dcancel").addEventListener("click",closeSheet);
+    el("pk-dsave").addEventListener("click",function(){ var k=v.y+"-"+pad2(v.m+1)+"-"+pad2(v.d); closeSheet(); onDone(k); });
+    el("sheet-in").addEventListener("click",function(ev){
+      var b=ev.target.closest("[data-pkd]"); if(!b) return;
+      v.d=+b.getAttribute("data-pkd"); draw();
+    });
+  }
+  openSheet('<div class="sh-head"><h3>التاريخ</h3></div>');
+  draw();
+}
 function fmtShort(k){ var d=parse(k); return d.getDate()+" "+MONTHS[d.getMonth()]; }
 function esc(s){ return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];}); }
 var ICON_PATHS={
@@ -1023,7 +1158,7 @@ var view = { date: todayKey(), subject: null, month: {y:new Date().getFullYear()
 
 function nativeStore(){ try{ return (typeof AndroidStore!=="undefined" && AndroidStore)?AndroidStore:null; }catch(e){ return null; } }
 function fresh(){
-  var s={v:2, subjects:[], selected:null, quiz:{}, stars:{}, avatar:"", name:"", setupDone:false};
+  var s={v:2, subjects:[], selected:null, quiz:{}, stars:{}, avatar:"", name:"", school:"lang", setupDone:false};
   SEED.forEach(function(x){ s.subjects.push({id:uid("s"),name:x.name,icon:x.icon,color:x.color,tasks:[]}); });
   s.selected=s.subjects[0].id;
   return s;
@@ -1067,6 +1202,7 @@ function load(){
     if(typeof o.avatar!=="string") o.avatar="";
     if(typeof o.name!=="string") o.name="";
     if(typeof o.updateDismissed!=="string") o.updateDismissed="";
+    if(o.school!=="ar" && o.school!=="lang") o.school="lang";
     if(typeof o.setupDone!=="boolean") o.setupDone=!!o.name;
     var ids={}; o.subjects.forEach(function(s){ ids[s.id]=1; if(ICONS.indexOf(s.icon)<0) s.icon="book"; });
     if(!o.selected||!ids[o.selected]) o.selected=o.subjects[0].id;
@@ -1151,9 +1287,9 @@ function renderHome(){
   el("strip").innerHTML = state.subjects.map(function(s){
     var n=(s.tasks||[]).length, dn=doneCount(s), complete=n>0&&dn===n;
     return '<button class="pcard'+(s.id===state.selected?" on":"")+(complete?" complete":"")+'" data-pick="'+s.id+'">'
-      +'<span class="ph">'+subjectSymbol(s.name,48)+'</span>'
+      +'<span class="ph'+(s.photo?" hasphoto":"")+'">'+(s.photo?'<img src="'+s.photo+'" alt="">':subjectSymbol(s.name,48))+'</span>'
       +'<span class="done-mark">✓</span>'
-      +'<span class="nm">'+esc(s.name)+'</span>'
+      +'<span class="nm">'+esc(subjLabel(s.name))+'</span>'
       +'<span class="pts">'+pointsLabel(dn)+'</span>'
       +'</button>';
   }).join("") + '<button class="pcard add" data-new-subject="1"><span class="plus">+</span><span class="nm">مادة جديدة</span></button>';
@@ -1176,17 +1312,17 @@ function renderPanel(){
       +'<button class="chk" data-toggle="'+t.id+'">✓</button>'
       +'<span class="num">'+(i+1)+'</span>'
       +'<button class="body" data-edit-task="'+t.id+'"><span class="ttl">'+esc(t.title)+'</span></button>'
-      + (t.time?'<span class="tm"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3 2"/></svg>'+t.time+'</span>':'')
+      + (t.time?'<span class="tm"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3 2"/></svg>'+fmtTime(t.time)+'</span>':'')
       +'</div>';
   }).join("");
   el("panel").className="panel plan2";
   el("panel").innerHTML =
       '<div class="pbody">'
     + '<div class="p2head"><span class="pts">'+pointsLabel(doneCount(s))+'</span>'
-    +   '<h3>'+esc(s.name)+'</h3><span class="sym">'+subjectSymbol(s.name,34)+'</span></div>'
+    +   '<h3>'+esc(subjLabel(s.name))+'</h3><span class="sym">'+subjectSymbol(s.name,34)+'</span></div>'
     + '<div class="p2prog"><span class="pct">'+pct+'%</span><span class="bar"><i style="width:'+pct+'%"></i></span>'
     +   '<span class="frac"><span dir="ltr">'+dn+' / '+list.length+'</span></span></div>'
-    + '<div class="tasks">'+(rows||'<div class="empty2">لسه مفيش مهام لـ'+esc(s.name)+' في اليوم ده. أضف أول مهمة وابدأ.</div>')+'</div>'
+    + '<div class="tasks">'+(rows||'<div class="empty2">لسه مفيش مهام لـ'+esc(subjLabel(s.name))+' في اليوم ده. أضف أول مهمة وابدأ.</div>')+'</div>'
     + '<div class="p2foot"><button class="primary" data-add-task="'+s.id+'">+ أضف مهمة</button>'
     +   ((s.tasks||[]).length?'<button class="ghost" data-all-tasks="'+s.id+'">كل مهام المادة ('+s.tasks.length+')</button>':'')
     + '</div>'
@@ -1197,7 +1333,7 @@ function renderPanel(){
           var n=tasksOn(x, view.date).length;
           return '<button class="dsub'+(x.id===state.selected?" on":"")+'" data-pick="'+x.id+'">'
             + '<span class="ds-ic">'+subjectSymbol(x.name,20)+'</span>'
-            + '<b>'+esc(x.name)+'</b><span class="ds-n">'+n+'</span></button>';
+            + '<b>'+esc(subjLabel(x.name))+'</b><span class="ds-n">'+n+'</span></button>';
         }).join("")+'</div>';
       })()
     + '</div>'
@@ -1265,7 +1401,7 @@ function avRowHTML(sex,cur,size,attr){
   }).join("");
 }
 /* ---------------- question bank + quiz ---------------- */
-var APP_VERSION="1.4";
+var APP_VERSION="1.5";
 var BANK={version:1,questions:[]};
 /* one photograph per subject; a subject without one falls back to its icon */
 /* one drawn symbol per subject, in the same family as the reference's graphics */
@@ -1316,7 +1452,43 @@ function planIllustration(){
    +'</g></svg>';
 }
 
-var quiz=null, quizReturn="bank";
+
+/* ---------------- math, rendered on the device (KaTeX is bundled, no CDN) ---------------- */
+function mathify(root){
+  if(!root || typeof katex==="undefined") return;
+  try{
+    var walker=document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null), nodes=[], n;
+    while((n=walker.nextNode())){
+      var t=n.nodeValue;
+      if(t && (t.indexOf("$")>=0 || t.indexOf("\\(")>=0 || t.indexOf("\\[")>=0)) nodes.push(n);
+    }
+    for(var i=0;i<nodes.length;i++){
+      var node=nodes[i], txt=node.nodeValue;
+      var re=/\$\$[^$]+\$\$|\$[^$]+\$|\\\([^)]*\\\)|\\\[[^\]]*\\\]/g;
+      if(!re.test(txt)) continue;
+      var span=document.createElement("span"), last=0, m;
+      re.lastIndex=0;
+      while((m=re.exec(txt))){
+        if(m.index>last) span.appendChild(document.createTextNode(txt.slice(last,m.index)));
+        var raw=m[0], display=false, body;
+        if(raw.slice(0,2)==="$$"){ display=true; body=raw.slice(2,-2); }
+        else if(raw.slice(0,2)==="\\("){ body=raw.slice(2,-2); }
+        else if(raw.slice(0,2)==="\\["){ display=true; body=raw.slice(2,-2); }
+        else { body=raw.slice(1,-1); }
+        var host=document.createElement("span");
+        try{ katex.render(body, host, {throwOnError:false, displayMode:display}); }
+        catch(e){ host.textContent=raw; }
+        span.appendChild(host);
+        last=m.index+raw.length;
+      }
+      if(last<txt.length) span.appendChild(document.createTextNode(txt.slice(last)));
+      if(node.parentNode) node.parentNode.replaceChild(span,node);
+    }
+  }catch(e){}
+}
+
+var quiz=null, quizReturn="bank", setupSchool="lang";
+try{ window.mathify=mathify; }catch(e){}
 
 function normName(s){ return String(s==null?"":s).replace(/[\s\u0640\u200e\u200f]+/g," ").trim(); }
 function countLabel(n){
@@ -1339,9 +1511,14 @@ function loadBank(){
 }
 function bankAll(){ return BANK.questions; }
 function qById(id){ var a=bankAll(); for(var i=0;i<a.length;i++){ if(a[i].id===id) return a[i]; } return null; }
+function sameMedium(q){
+  var m=q.medium;
+  if(!m) return true;                       /* a question with no medium serves both schools */
+  return m===(state.school==="ar"?"ar":"lang");
+}
 function qsForName(name){
   var n=normName(name);
-  return bankAll().filter(function(q){ return normName(q.subject)===n; });
+  return bankAll().filter(function(q){ return normName(q.subject)===n && sameMedium(q); });
 }
 function recOf(id){ return (state.quiz||{})[id]||null; }
 function isStarred(id){ return !!(state.stars||{})[id]; }
@@ -1363,15 +1540,15 @@ function noteCard(icon,title,body){
     + '<b>'+esc(title)+'</b><p>'+esc(body)+'</p></div>';
 }
 function squaresHTML(mode){
-  return '<div class="grid6">'+state.subjects.map(function(s){
+  return '<div class="cardsrow subrow">'+state.subjects.map(function(s){
     var cnt=0, sel=false;
     if(mode==="wrong"){ cnt=listWrong(s.name).length+listSkipped(s.name).length; sel=view.wrongSub===s.name; }
     else if(mode==="star"){ cnt=listStarred(s.name).length; sel=view.starSub===s.name; }
     else { cnt=qsForName(s.name).length; }
-    return '<button class="sq'+(sel?" on":"")+'" data-sq="'+mode+'" data-sq-name="'+esc(s.name)+'">'
-      + '<span class="ic" style="color:'+s.color+'">'+iconSVG(s.icon,19)+'</span>'
-      + '<span class="nm">'+esc(s.name)+'</span>'
-      + '<span class="cnt'+(cnt?" hot":"")+'">'+countLabel(cnt)+'</span>'
+    return '<button class="pcard'+(sel?" on":"")+'" data-sq="'+mode+'" data-sq-name="'+esc(s.name)+'">'
+      + '<span class="ph'+(s.photo?" hasphoto":"")+'">'+(s.photo?'<img src="'+s.photo+'" alt="">':subjectSymbol(s.name,48))+'</span>'
+      + '<span class="nm">'+esc(subjLabel(s.name))+'</span>'
+      + '<span class="pts">'+countLabel(cnt)+'</span>'
       + '</button>';
   }).join("")+'</div>';
 }
@@ -1410,6 +1587,7 @@ function renderBank(){
     + '<div class="sec-head"><h2>المواد</h2><span class="hint">'+(total?countLabel(total):"")+'</span></div>'
     + squaresHTML("bank")+'</div>';
   el("bank-body").innerHTML=html;
+  mathify(el("bank-body"));
 }
 
 /* ---------------- mistakes screen ---------------- */
@@ -1432,6 +1610,7 @@ function renderWrong(){
     }
   }
   el("wrong-body").innerHTML=html;
+  mathify(el("wrong-body"));
 }
 
 /* ---------------- starred screen ---------------- */
@@ -1454,6 +1633,7 @@ function renderStar(){
     }
   }
   el("star-body").innerHTML=html;
+  mathify(el("star-body"));
 }
 
 /* ---------------- quiz session ---------------- */
@@ -1488,6 +1668,8 @@ function renderQuiz(){
     +   '<div class="qt" dir="auto">'+esc(q.text)+'</div>'
     +   '<div class="opts">'+opts+'</div>'
     + '</div>';
+  mathify(el("quiz-body"));
+  mathify(el("qfoot-in"));
   el("qfoot-in").innerHTML =
       '<button class="next" data-submit="1">'
       + (quiz.i+1>=total ? "خلصت .. شوف النتيجة" : "التالي") + '</button>';
@@ -1574,6 +1756,7 @@ function renderQuizDone(){
     + '</div>'
     + '<div class="sec"><div class="sec-head"><h2>الأسئلة والإجابات</h2><span class="hint">'+countLabel(total)+'</span></div>'
     +   rows + '</div>';
+  mathify(el("quiz-body"));
 }
 function submitAnswer(){
   var q=qById(quiz.ids[quiz.i]); if(!q) return;
@@ -1612,6 +1795,10 @@ function setupPreview(){
 }
 function renderSetup(){
   setupPick=state.avatar||"";
+  setupSchool=state.school||"lang";
+  [].forEach.call(document.querySelectorAll("#setup-school .sch"),function(b){
+    b.classList.toggle("on", b.getAttribute("data-school")===setupSchool);
+  });
   var g=el("setup-avs");
   if(g){ g.innerHTML = AVATARS.map(function(a){
     return '<button class="sav'+(setupPick===a.id?" on":"")+'" data-setup-avatar="'+a.id+'" aria-label="شكل">'+avatarSVG(a.id,58)+'</button>';
@@ -1624,6 +1811,7 @@ function finishSetup(){
   var nm=n?String(n.value||"").trim():"";
   if(!nm){ if(n) n.focus(); toast("اكتب اسمك الأول"); return; }
   state.name=nm; state.avatar=setupPick||"";
+  state.school=setupSchool||"lang";
   state.setupDone=true;
   save(); setView("home"); toast("أهلاً يا "+nm);
 }
@@ -1652,6 +1840,12 @@ function setView(name){
 document.addEventListener("click",function(ev){
   var t=ev.target;
 
+  var sch=t.closest("[data-school]");
+  if(sch){
+    setupSchool=sch.getAttribute("data-school")||"lang";
+    [].forEach.call(document.querySelectorAll("#setup-school .sch"),function(c){ c.classList.toggle("on",c===sch); });
+    return;
+  }
   var sav=t.closest("[data-setup-avatar]");
   if(sav){
     setupPick=sav.getAttribute("data-setup-avatar")||"";
@@ -1799,27 +1993,50 @@ function closeSheet(){
 window.addEventListener("popstate",function(){ if(sheetOpen){ sheetOpen=false; sheet.classList.remove("on"); backdrop.classList.remove("on"); } });
 backdrop.addEventListener("click",closeSheet);
 
-function openTaskSheet(sid, tid){
+function openTaskSheetAgain(sid, tid, keep){
+  openTaskSheet(sid, tid, keep);
+}
+function openTaskSheet(sid, tid, keep){
   var s=subj(sid); if(!s) return;
   var t=null; (s.tasks||[]).forEach(function(x){ if(x.id===tid) t=x; });
   var editing=!!t;
+  keep=keep||{};
+  var kTitle=(keep.title!==undefined?keep.title:(editing?(t.title||""):""));
+  var kTime=(keep.time!==undefined?keep.time:(editing?(t.time||""):""));
+  var kDate=(keep.date!==undefined?keep.date:(editing?t.date:view.date));
   openSheet(
     '<div class="sh-head"><span class="ic" style="color:'+s.color+'">'+iconSVG(s.icon,19)+'</span><h3>'+(editing?"تعديل المهمة":"مهمة جديدة")+' · '+esc(s.name)+'</h3></div>'
     + '<div class="label">هتعمل إيه؟</div>'
-    + '<div class="field"><input id="t-title" type="text" placeholder="مثال: مراجعة الدرس الأول + حل مسائل" value="'+(editing?esc(t.title):"")+'"></div>'
-    + '<div class="row2"><div><div class="label">الوقت</div><div class="field"><input id="t-time" type="time" value="'+(editing?esc(t.time||""):"")+'"></div></div>'
-    + '<div><div class="label">التاريخ</div><div class="field"><input id="t-date" type="date" value="'+(editing?t.date:view.date)+'"></div></div></div>'
+    + '<div class="field"><input id="t-title" type="text" placeholder="مثال: مراجعة الدرس الأول + حل مسائل" value="'+esc(kTitle)+'"></div>'
+    + '<div class="row2"><div><div class="label">الوقت</div>'
+    +   '<button class="field pickfield" id="t-time" data-val="'+esc(kTime)+'">'+(kTime?fmtTime(kTime):"اختار وقت")+'</button></div>'
+    + '<div><div class="label">التاريخ</div>'
+    +   '<button class="field pickfield" id="t-date" data-val="'+kDate+'">'+fmtDay(kDate)+'</button></div></div>'
     + '<div class="btns"><button class="btn" id="t-cancel">إلغاء</button>'
     + (editing?'<button class="btn danger" id="t-del">امسح</button>':'')
     + '<button class="btn primary" id="t-save">حفظ</button></div>',
     {focus:"#t-title"}
   );
+  el("t-time").addEventListener("click",function(){
+    var btn=el("t-time");
+    openTimePicker(btn.getAttribute("data-val")||"", function(v){
+      btn.setAttribute("data-val", v); btn.textContent=fmtTime(v);
+      openTaskSheetAgain(sid, tid, {title:el("t-title")?el("t-title").value:"", time:v, date:el("t-date")?el("t-date").getAttribute("data-val"):view.date});
+    });
+  });
+  el("t-date").addEventListener("click",function(){
+    var btn=el("t-date");
+    openDatePicker(btn.getAttribute("data-val")||view.date, function(v){
+      btn.setAttribute("data-val", v); btn.textContent=fmtDay(v);
+      openTaskSheetAgain(sid, tid, {title:el("t-title")?el("t-title").value:"", time:el("t-time")?el("t-time").getAttribute("data-val"):"", date:v});
+    });
+  });
   el("t-cancel").addEventListener("click",closeSheet);
   el("t-save").addEventListener("click",function(){
     var title=(el("t-title").value||"").trim();
     if(!title){ el("t-title").focus(); return; }
-    var time=el("t-time").value||"";
-    var date=el("t-date").value||view.date;
+    var time=el("t-time").getAttribute("data-val")||"";
+    var date=el("t-date").getAttribute("data-val")||view.date;
     if(editing){ t.title=title; t.time=time; t.date=date; }
     else { s.tasks.push({id:uid("t"),title:title,time:time,date:date,done:false,doneAt:""}); }
     save(); closeSheet(); renderAll(); toast(editing?"تم تعديل المهمة":"تمت إضافة المهمة");
@@ -1832,6 +2049,15 @@ function openTaskSheet(sid, tid){
   }
 }
 
+var pickedPhoto="";
+window.__photoPicked=function(dataUrl){
+  try{
+    if(!dataUrl) return;
+    pickedPhoto=dataUrl;
+    var prev=el("s-photoprev"); if(prev) prev.innerHTML='<img src="'+dataUrl+'" alt="">';
+    var b=el("s-photo"); if(b) b.textContent="تغيير الصورة";
+  }catch(e){}
+};
 function openSubjectSheet(sid){
   var s=sid?subj(sid):null, editing=!!s;
   var pickedIcon=s?s.icon:"📝", pickedColor=s?s.color:"#6C4CF1";
@@ -1843,6 +2069,11 @@ function openSubjectSheet(sid){
         + SUBJ_PRESETS.filter(function(x){ return !state.subjects.some(function(y){ return normName(y.name)===x.name; }); })
             .map(function(x){ return '<button class="chip" data-preset="'+x.name+'" data-icon="'+x.icon+'" data-color="'+x.color+'">'+x.name+'</button>'; }).join("")
         + '</div>')
+    + '<div class="label">صورة المادة</div>'
+    + '<div class="photorow"><span class="photoprev" id="s-photoprev">'+(s&&s.photo?'<img src="'+s.photo+'" alt="">':'')+'</span>'
+    +   '<button class="field pickfield" id="s-photo">'+((s&&s.photo)?"تغيير الصورة":"اختار صورة من جهازك")+'</button>'
+    +   ((s&&s.photo)?'<button class="mini" id="s-photoclear">شيل</button>':'')
+    + '</div>'
     + '<div class="label">الأيقونة</div>'
     + '<div class="icons" id="s-icons">'+ICONS.map(function(i){ return '<button data-icon="'+i+'" class="'+(i===pickedIcon?"on":"")+'">'+iconSVG(i,22)+'</button>'; }).join("")+'</div>'
     + '<div class="label">اللون</div>'
@@ -1852,6 +2083,20 @@ function openSubjectSheet(sid){
     + '<button class="btn primary" id="s-save">حفظ</button></div>',
     {focus:"#s-name"}
   );
+  pickedPhoto=(s&&s.photo)?s.photo:"";
+  var phBtn=el("s-photo");
+  if(phBtn) phBtn.addEventListener("click",function(){
+    try{
+      if(typeof AndroidApp!=="undefined" && AndroidApp.pickPhoto) AndroidApp.pickPhoto();
+      else toast("اختيار الصورة متاح في تطبيق الأندرويد");
+    }catch(e){}
+  });
+  var phClear=el("s-photoclear");
+  if(phClear) phClear.addEventListener("click",function(){
+    pickedPhoto="";
+    el("s-photoprev").innerHTML="";
+    phBtn.textContent="اختار صورة من جهازك";
+  });
   var chips=el("s-chips");
   if(chips) chips.addEventListener("click",function(ev){
     var b=ev.target.closest("[data-preset]"); if(!b) return;
@@ -1875,9 +2120,9 @@ function openSubjectSheet(sid){
   el("s-cancel").addEventListener("click",closeSheet);
   el("s-save").addEventListener("click",function(){
     var name=(el("s-name").value||"").trim(); if(!name){ el("s-name").focus(); return; }
-    if(editing){ s.name=name; s.icon=pickedIcon; s.color=pickedColor; }
+    if(editing){ s.name=name; s.icon=pickedIcon; s.color=pickedColor; s.photo=pickedPhoto||""; }
     else {
-      var ns={id:uid("s"),name:name,icon:pickedIcon,color:pickedColor,tasks:[]};
+      var ns={id:uid("s"),name:name,icon:pickedIcon,color:pickedColor,tasks:[],photo:pickedPhoto||""};
       state.subjects.push(ns); state.selected=ns.id;
     }
     save(); closeSheet(); renderAll(); toast(editing?"تم تعديل المادة":"تمت إضافة المادة");
@@ -1942,7 +2187,7 @@ function notifySettingsHTML(){
     + '<div class="ditem"><span class="nm">نبّهني بخطة اليوم كل صباح</span>'
     +   '<label class="sw"><input type="checkbox" id="nt-on"'+(st.enabled?" checked":"")+'><i></i></label></div>'
     + '<div class="ditem"><span class="nm">وقت التنبيه</span>'
-    +   '<input class="timein" type="time" id="nt-time" value="'+hh+':'+mm+'"></div>'
+    +   '<button class="timein" id="nt-time" data-val="'+hh+':'+mm+'">'+fmtTime(hh+':'+mm)+'</button></div>'
     + '<div class="ditem"><span class="subline">التنبيه بيوصلك بخطة اليوم كاملة، وشغال حتى لو التطبيق مقفول.</span></div>'
     + '</div>'
     + pingSettingsHTML();
@@ -1966,6 +2211,11 @@ function openSettings(){
     + '<div class="avrows" id="av-strip">'+avStripHTML()+'</div>'
     + '<div class="label">الاسم</div>'
     + '<div class="field"><input id="set-name" type="text" value="'+esc(state.name||"")+'" placeholder="اكتب اسمك"></div>'
+    + '<div class="label">نوع المدرسة</div>'
+    + '<div class="dlist">'
+    + '<div class="ditem"><span class="nm">المدرسة</span><button class="chip" id="sch-btn">'+((state.school==="ar")?"مدرسة عربي":"مدرسة لغات")+'</button></div>'
+    + '<div class="ditem"><span class="subline">بيغيّر أسماء المواد وأسئلة الفيزيا والكيميا اللي بتظهرلك. تغييره مش بيتمسح بيه أي حاجة كتبتها.</span></div>'
+    + '</div>'
     + notifySettingsHTML()
     + '<div class="dlist">'
     + '<div class="ditem"><span class="nm">النسخة</span><span class="subline">'+APP_VERSION+'</span></div>'
@@ -1980,14 +2230,32 @@ function openSettings(){
     [].forEach.call(this.children,function(c){ c.classList.toggle("on",c===b); });
     renderHome();
   });
+  var schBtn=el("sch-btn");
+  if(schBtn) schBtn.addEventListener("click",function(){
+    state.school=(state.school==="ar")?"lang":"ar";
+    save();
+    schBtn.textContent=(state.school==="ar")?"مدرسة عربي":"مدرسة لغات";
+    renderAll();
+    toast(state.school==="ar"?"بقت مدرسة عربي: فيزيا وكيميا بأسئلتها العربية":"بقت مدرسة لغات: Physics و Chemistry بأسئلتها الإنجليزية");
+  });
   var ntOn=el("nt-on"), ntTime=el("nt-time");
+  if(ntTime) ntTime.addEventListener("click",function(){
+    var btn=el("nt-time");
+    openTimePicker(btn.getAttribute("data-val")||"07:00", function(v){
+      btn.setAttribute("data-val", v); btn.textContent=fmtTime(v);
+      var on=el("nt-on")?el("nt-on").checked:true;
+      var p=v.split(":");
+      try{ AndroidNotify.configure(!!on, parseInt(p[0],10), parseInt(p[1],10)); }catch(e){}
+      toast("التنبيه الساعة "+fmtTime(v));
+    });
+  });
   if(ntOn && ntTime && typeof AndroidNotify!=="undefined"){
     var pushNt=function(){
-      var v=String(ntTime.value||"07:00").split(":");
+      var v=String(ntTime.getAttribute("data-val")||"07:00").split(":");
       var h=parseInt(v[0],10); if(isNaN(h)) h=7;
       var m=parseInt(v[1],10); if(isNaN(m)) m=0;
       try{ AndroidNotify.configure(!!ntOn.checked, h, m); }catch(e){}
-      toast(ntOn.checked?("هنبّهك الساعة "+ntTime.value):"اتقفل التنبيه");
+      toast(ntOn.checked?("هنبّهك الساعة "+fmtTime(ntTime.getAttribute("data-val")||"07:00")):"اتقفل التنبيه");
     };
     ntOn.addEventListener("change",pushNt);
     ntTime.addEventListener("change",pushNt);
@@ -2129,6 +2397,18 @@ window.__updateAvailable=function(ver,url){
       + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>';
   }catch(e){}
 };
+
+(function(){
+  try{
+    if(typeof AndroidApp!=="undefined" && AndroidApp.pendingUpdate){
+      var raw=AndroidApp.pendingUpdate();
+      if(raw){
+        var o=JSON.parse(raw);
+        if(o && o.version && o.url && window.__updateAvailable) window.__updateAvailable(o.version,o.url);
+      }
+    }
+  }catch(e){}
+})();
 
 document.addEventListener("keydown",function(ev){
   if(ev.key!=="Enter") return;

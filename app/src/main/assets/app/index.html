@@ -1014,6 +1014,23 @@ body.nums .wrap{padding-left:14px;padding-right:14px}
 .qnbox .qnum.blank{background:var(--soft2);color:var(--muted)}
 .qnbox .qnum.ans{background:#E4F6EC;color:#1B7F4B}
 .qnbox .qnum.on,.qnbox .qnum.ans.on,.qnbox .qnum.blank.on{background:var(--purple);color:#fff}
+/* 2.18: the page that lists every task he wrote, grouped by subject */
+.atbtn{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;margin-top:12px;padding:14px 16px;border-radius:18px;background:var(--card);border:1.5px solid var(--line);box-shadow:var(--shadow-sm);text-align:start}
+.atbtn .atb-t{font-size:14px;font-weight:700;color:var(--ink)}
+.atbtn .atb-n{font-size:11.5px;font-weight:600;color:var(--purple);background:var(--soft);border-radius:999px;padding:3px 10px}
+.atbtn:active{transform:scale(.99)}
+.atgroup{margin-top:16px}
+.athead{display:flex;align-items:center;gap:9px;margin-bottom:8px}
+.athead .ph{width:32px;height:32px;border-radius:10px;overflow:hidden;display:grid;place-items:center;background:var(--soft2)}
+.athead .ph img{width:100%;height:100%;object-fit:contain;background:#F4F1FA}
+.athead b{font-size:14px;flex:1;min-width:0}
+.athead .hint{font-size:11px;color:var(--muted)}
+.stchip{flex:none;font-size:10.5px;font-weight:600;color:var(--muted);background:var(--soft);border-radius:999px;padding:3px 9px}
+.ditem.done .stchip{color:#1B7F4B;background:#E4F6EC}
+
+/* leaving an attempt: neutral warning, no red */
+.warnbox.qexitbox{background:#F6F4FF;border-color:#E7E3F5}
+.warnbox.qexitbox b{color:#20203A}
 
 </style>
 </head>
@@ -1071,7 +1088,7 @@ body.nums .wrap{padding-left:14px;padding-right:14px}
     <div class="hintcard" id="firstrun" hidden></div>
 
     <div class="sec">
-      <div class="sec-head"><h2>المواد</h2><span class="hint" id="sub-hint"></span></div>
+      <div class="sec-head"><h2>المواد</h2><button class="linkbtn" id="all-tasks-btn" data-goto="alltasks"></button></div>
       <div class="cardsrow" id="strip"></div>
     </div>
 
@@ -1141,6 +1158,12 @@ body.nums .wrap{padding-left:14px;padding-right:14px}
   <section id="v-star" hidden>
     <div class="head"><div class="who"><div class="hi">أسئلة مميزة</div><h1>الأسئلة اللي علّمتها</h1></div></div>
     <div id="star-body"></div>
+  </section>
+
+  <!-- ================= ALL TASKS ================= -->
+  <section id="v-alltasks" hidden>
+    <div class="head"><div class="who"><div class="hi">مهامك</div><h1>كل اللي انت كتبته</h1><button class="backlink" data-goto="home">‹ الرئيسية</button></div></div>
+    <div id="alltasks-body"></div>
   </section>
 
   <!-- ================= QUIZ ================= -->
@@ -1768,7 +1791,7 @@ function renderHome(){
   var d=parse(view.date), isToday=view.date===todayKey();
   el("d-main").textContent = isToday ? "النهارده" : fmtDay(view.date);
   el("d-sub").textContent = fmtDay(view.date)+" "+d.getFullYear();
-  el("sub-hint").textContent = state.subjects.length+" مواد";
+  var sh=el("sub-hint"); if(sh) sh.textContent = state.subjects.length+" مواد";
 
   var firstRun = totalTasks()===0;
   var hint = el("firstrun");
@@ -1789,6 +1812,11 @@ function renderHome(){
       +'<span class="pts">'+pointsLabel(dn)+'</span>'
       +'</button>';
   }).join("") + '<button class="pcard add" data-new-subject="1"><span class="plus">+</span><span class="nm">مادة جديدة</span></button>';
+  var atb=el("all-tasks-btn");
+  if(atb){
+    var atn=(typeof allTaskCount==="function")?allTaskCount():0;
+    atb.textContent=(atn?('كل المهام ('+atn+') ›'):'كل المهام ›');
+  }
   var ph2=el("plan-hint");
   if(ph2){ var sel2=selectedSubject(); ph2.textContent = sel2? sel2.name : ""; }
 
@@ -2273,8 +2301,11 @@ function startQuiz(ids, subject, from, review){
   document.body.classList.toggle("reviewmode",!!review);
   document.body.classList.add("nums");
   quizReturn=(from==="wrong")?"wrong":(from==="star")?"star":"bank";
+  quiz.snap=JSON.stringify(state.quiz||{});
+  qExitOpen=false;
   setView("quiz");
   renderQuiz();
+  try{ history.pushState({quiz:1},""); }catch(e){}
 }
 function renderQuiz(){
   if(!quiz) return;
@@ -2468,7 +2499,63 @@ function exitQuiz(){
   document.body.classList.remove("reviewmode");
   document.body.classList.remove("nums");
   setView(quizReturn);
+  popQuizEntry();
 }
+
+/* ---------------- leaving an attempt ---------------- */
+var qExitOpen=false, qSuppress=0;
+function qHideSheet(){
+  try{ sheet.classList.remove("on"); backdrop.classList.remove("on"); sheetOpen=false; }catch(e){}
+}
+function popQuizEntry(){
+  try{
+    if(history.state&&history.state.sheet){ qSuppress++; history.back(); setTimeout(popQuizEntry,70); return; }
+    if(history.state&&history.state.quiz){ qSuppress++; history.back(); }
+  }catch(e){}
+}
+function openQuizExit(){
+  if(!quiz) return;
+  qExitOpen=true;
+  var isRev=!!quiz.review;
+  openSheet('<div class="sh-head"><h3>'+(isRev?"تطلع من المراجعة؟":"تطلع من الامتحان؟")+'</h3></div>'
+    + '<div class="warnbox qexitbox">'
+    + '<b>'+(isRev?"اللي عملته في المراجعة دي مش هيتحسب.":"إجاباتك في الامتحان ده مش هتتحسب.")+'</b>'
+    + '<span>'+(isRev?"مفيش حاجة هتتسجل، والأسئلة ترجع زي ما كانت قبل ما تفتحها.":"مفيش إجابات ولا أخطاء هتتسجل، والامتحان لما ترجعله يبدأ من سؤال ١.")+'</span>'
+    + '</div>'
+    + '<div class="btns"><button class="btn primary" id="qx-no">إلغاء</button>'
+    + '<button class="btn" id="qx-yes">خروج</button></div>');
+  el("qx-no").addEventListener("click",cancelQuizExit);
+  el("qx-yes").addEventListener("click",confirmQuizExit);
+}
+function cancelQuizExit(){
+  qExitOpen=false;
+  try{ if(history.state&&history.state.sheet){ qSuppress++; history.back(); } }catch(e){}
+  setTimeout(qHideSheet,0);
+}
+function confirmQuizExit(){
+  if(!quiz){ qExitOpen=false; qHideSheet(); return; }
+  var snap=quiz.snap||"{}";
+  qExitOpen=false;
+  qHideSheet();
+  try{ state.quiz=JSON.parse(snap)||{}; }catch(e){ state.quiz={}; }
+  save();
+  quiz=null;
+  document.body.classList.remove("reviewmode");
+  document.body.classList.remove("nums");
+  setView(quizReturn);
+  renderWrong(); renderStar(); renderAll();
+  popQuizEntry();
+  toast("خرجت، مفيش حاجة اتسجلت");
+}
+window.addEventListener("popstate",function(){
+  if(qSuppress){ qSuppress--; return; }
+  if(!quiz) return;
+  if(qExitOpen){ qExitOpen=false; qHideSheet(); return; }
+  if(quiz.done){ exitQuiz(); return; }
+  if(view.tab!=="quiz"){ popQuizEntry(); return; }
+  try{ history.pushState({quiz:1},""); }catch(e){}
+  openQuizExit();
+});
 
 /* ---------------- first run ---------------- */
 function setupInitial(){
@@ -2495,10 +2582,11 @@ function finishSetup(){
 /* ---------------- view switching ---------------- */
 function setView(name){
   view.tab=name;
-  ["setup","home","subjects","cal","stats","bank","wrong","star","quiz"].forEach(function(n){
+  ["setup","home","subjects","cal","stats","bank","wrong","star","alltasks","quiz"].forEach(function(n){
     var e=el("v-"+n); if(e) e.hidden=(n!==name);
   });
   document.body.classList.toggle("quizmode",name==="quiz");
+  if(name!=="quiz" && quiz && quiz.done) quiz=null;
   document.body.classList.toggle("setupmode",name==="setup");
   if(name!=="quiz") el("qfoot").hidden=true;
   [].forEach.call(document.querySelectorAll(".tab"),function(b){
@@ -2508,6 +2596,7 @@ function setView(name){
   if(name==="wrong") renderWrong();
   if(name==="star") renderStar();
   if(name==="home") renderHome();
+  if(name==="alltasks") renderAllTasks();
   if(name==="setup") renderSetup();
   window.scrollTo(0,0);
 }
@@ -2622,7 +2711,10 @@ document.addEventListener("click",function(ev){
   }
   if(t.closest("[data-submit]") && quiz){ submitAnswer(); return; }
   if(t.closest("[data-advance]") && quiz){ advanceQuiz(); return; }
-  if(t.closest("[data-quiz-exit]")){ exitQuiz(); return; }
+  if(t.closest("[data-quiz-exit]")){
+    if(quiz && !quiz.done) openQuizExit(); else exitQuiz();
+    return;
+  }
 
   var res=t.closest("[data-resolve]");
   if(res){
@@ -2952,13 +3044,53 @@ function openSubjectMenu(sid){
   el("m-del").addEventListener("click",function(){ confirmDeleteSubject(sid); });
   el("m-close").addEventListener("click",closeSheet);
 }
+function allTaskGroups(){
+  var out=[];
+  state.subjects.forEach(function(s){
+    var ts=(s.tasks||[]).filter(function(t){ return t && t.title; });
+    if(!ts.length) return;
+    ts.sort(function(a,b){ return (b.date||"").localeCompare(a.date||""); });
+    out.push({s:s, tasks:ts});
+  });
+  return out;
+}
+function taskCountLabel(n){
+  if(!n) return "مفيش مهام";
+  if(n===1) return "مهمة واحدة";
+  if(n===2) return "مهمتان";
+  if(n<=10) return n+" مهام";
+  return n+" مهمة";
+}
+function allTaskCount(){
+  return state.subjects.reduce(function(n,s){ return n + (s.tasks||[]).filter(function(t){return t&&t.title;}).length; }, 0);
+}
+function renderAllTasks(){
+  var groups=allTaskGroups(), total=allTaskCount(), html="";
+  if(!total){
+    html='<div class="empty">لسه مفيش مهام. أول مهمة تكتبها من الرئيسية هتلاقيها هنا، في كل يوم.</div>';
+  } else {
+    html+='<div class="sec"><div class="sec-head"><h2>كل المهام</h2><span class="hint">'+taskCountLabel(total)+'</span></div>';
+    groups.forEach(function(g){
+      html+='<div class="atgroup"><div class="athead"><span class="ph'+(g.s.photo||subjectPhoto(g.s.name)?" hasphoto":"")+'">'+subjectArt(g.s,32)+'</span>'
+        + '<b>'+esc(subjLabel(g.s.name))+'</b><span class="hint">'+taskCountLabel(g.tasks.length)+'</span></div>'
+        + '<div class="dlist">'+g.tasks.map(function(t){
+            return '<div class="ditem'+(t.done?" done":"")+'" data-task="'+t.id+'" data-sub="'+g.s.id+'">'
+              + '<button class="nm" data-edit-task="'+t.id+'" style="text-align:right">'+esc(t.title)
+              + '<span style="display:block;font-size:11px;color:var(--muted2)">'+fmtShort(t.date)+(t.time?" · "+fmtTime(t.time):"")+'</span></button>'
+              + '<span class="stchip">'+(t.done?"خلصت":"لسه")+'</span></div>';
+          }).join("")+'</div></div>';
+    });
+    html+='</div>';
+  }
+  el("alltasks-body").innerHTML=html;
+}
 function openAllTasks(sid){
   var s=subj(sid); if(!s) return;
   var list=(s.tasks||[]).slice().sort(function(a,b){ return (b.date||"").localeCompare(a.date||""); });
   var rows=list.map(function(t){
     return '<div class="ditem'+(t.done?" done":"")+'" data-task="'+t.id+'" data-sub="'+s.id+'">'
       + '<button class="nm" data-edit-task="'+t.id+'" style="text-align:right">'+esc(t.title)
-      + '<span style="display:block;font-size:11px;color:var(--muted2)">'+fmtShort(t.date)+(t.time?" · "+t.time:"")+'</span></button>'
+      + '<span style="display:block;font-size:11px;color:var(--muted2)">'+fmtShort(t.date)+(t.time?" · "+fmtTime(t.time):"")+'</span></button>'
       + '<button class="chk" data-toggle="'+t.id+'">✓</button></div>';
   }).join("");
   openSheet('<div class="sh-head"><span class="ic">'+subjectSymbol(s.name,22)+'</span><h3>كل مهام '+esc(subjLabel(s.name))+'</h3></div>'

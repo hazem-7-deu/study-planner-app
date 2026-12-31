@@ -1032,14 +1032,13 @@ body.nums .wrap{padding-left:14px;padding-right:14px}
 .warnbox.qexitbox{background:#F6F4FF;border-color:#E7E3F5}
 .warnbox.qexitbox b{color:#20203A}
 
-/* all tasks, landscape: one block per subject, nothing stretched across the page */
+/* all tasks: one complete box per subject, side by side when the width allows */
+.atgrid{display:grid;grid-template-columns:1fr;gap:12px;align-items:start;margin-top:2px}
+.atgroup{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:11px 14px 6px;box-shadow:var(--shadow-sm);margin-top:0}
+.athead b{flex:none}
+.atgroup .ditem{padding:9px 0}
 @media (min-width:600px) and (max-height:560px){
-  #alltasks-body .sec{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px;align-items:start}
-  #alltasks-body .sec-head{grid-column:1/-1;margin-bottom:0;justify-content:flex-start;gap:8px}
-  #alltasks-body .atgroup{margin-top:0;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:10px 13px 6px;box-shadow:var(--shadow-sm)}
-  #alltasks-body .athead b{flex:none}
-  #alltasks-body .ditem{padding:9px 0}
-  #alltasks-body .ditem .nm{flex:0 1 auto;min-width:0}
+  .atgrid{grid-template-columns:1fr 1fr;gap:12px 14px}
 }
 
 </style>
@@ -1098,7 +1097,7 @@ body.nums .wrap{padding-left:14px;padding-right:14px}
     <div class="hintcard" id="firstrun" hidden></div>
 
     <div class="sec">
-      <div class="sec-head"><h2>المواد</h2><button class="linkbtn" id="all-tasks-btn" data-goto="alltasks"></button></div>
+      <div class="sec-head"><h2>المواد</h2><span class="hint" id="sub-hint"></span></div>
       <div class="cardsrow" id="strip"></div>
     </div>
 
@@ -1172,7 +1171,7 @@ body.nums .wrap{padding-left:14px;padding-right:14px}
 
   <!-- ================= ALL TASKS ================= -->
   <section id="v-alltasks" hidden>
-    <div class="head"><div class="who"><div class="hi">مهامك</div><h1>كل اللي انت كتبته</h1><button class="backlink" data-goto="home">‹ الرئيسية</button></div></div>
+    <div class="head"><div class="who"><div class="hi">كل المهام</div><h1>كل اللي انت كتبته</h1><span class="hint" id="alltasks-total"></span></div></div>
     <div id="alltasks-body"></div>
   </section>
 
@@ -1193,6 +1192,9 @@ body.nums .wrap{padding-left:14px;padding-right:14px}
   <button class="tab on" data-tab="home">
     <span class="icwrap"><svg viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19z"/><path d="M9.5 20.5v-6h5v6"/></svg></span>
     الرئيسية</button>
+  <button class="tab" data-tab="alltasks">
+    <span class="icwrap"><svg viewBox="0 0 24 24"><rect x="4" y="3.5" width="16" height="17" rx="3"/><path d="M7.6 9.2l1.8 1.8 3-3.2M7.6 15.4h5"/><path d="M15.4 15.4h1.2"/></svg></span>
+    كل المهام</button>
   <button class="tab" data-tab="bank">
     <span class="icwrap"><svg viewBox="0 0 24 24"><rect x="4" y="3.5" width="16" height="17" rx="3"/><path d="M8 8.5h8M8 12h8M8 15.5h4.5"/></svg></span>
     الأسئلة</button>
@@ -1822,11 +1824,6 @@ function renderHome(){
       +'<span class="pts">'+pointsLabel(dn)+'</span>'
       +'</button>';
   }).join("") + '<button class="pcard add" data-new-subject="1"><span class="plus">+</span><span class="nm">مادة جديدة</span></button>';
-  var atb=el("all-tasks-btn");
-  if(atb){
-    var atn=(typeof allTaskCount==="function")?allTaskCount():0;
-    atb.textContent=(atn?('كل المهام ('+atn+') ›'):'كل المهام ›');
-  }
   var ph2=el("plan-hint");
   if(ph2){ var sel2=selectedSubject(); ph2.textContent = sel2? sel2.name : ""; }
 
@@ -2312,6 +2309,7 @@ function startQuiz(ids, subject, from, review){
   document.body.classList.add("nums");
   quizReturn=(from==="wrong")?"wrong":(from==="star")?"star":"bank";
   quiz.snap=JSON.stringify(state.quiz||{});
+  quiz.pending={};
   qExitOpen=false;
   setView("quiz");
   renderQuiz();
@@ -2446,20 +2444,34 @@ function renderQuizDone(){
     +   rows + '</div>';
   mathify(el("quiz-body"));
 }
+/* An attempt is held in memory only. Nothing reaches the saved records until the
+   set is submitted, so leaving an exam cannot leave anything behind. */
+function pendingRecord(qid, rec){
+  if(!quiz) return;
+  quiz.pending=quiz.pending||{};
+  quiz.pending[qid]=rec;
+}
+function commitQuiz(){
+  if(!quiz || !quiz.pending) return;
+  state.quiz=state.quiz||{};
+  var n=0;
+  for(var k in quiz.pending){ if(quiz.pending.hasOwnProperty(k)){ state.quiz[k]=quiz.pending[k]; n++; } }
+  quiz.pending={};
+  if(n) save();
+}
 function submitAnswer(){
   if(!quiz || quiz.done) return;
   var q=qById(quiz.ids[quiz.i]); if(!q) return;
-  state.quiz=state.quiz||{};
   if(quiz.picked===null){
     quiz.answers[quiz.i]=null;
     quiz.result.unanswered++;
-    save(); advanceQuiz(); return;
+    advanceQuiz(); return;
   }
-  var ok=quiz.picked===q.correct, prev=recOf(q.id)||{};
-  state.quiz[q.id]={s:ok?"correct":"wrong", at:todayKey(), n:(prev.n||0)+1, a:(ok?null:quiz.picked)};
+  var ok=quiz.picked===q.correct, prev=recOf(q.id)||quiz.pending[q.id]||{};
+  pendingRecord(q.id,{s:ok?"correct":"wrong", at:todayKey(), n:(prev.n||0)+1, a:(ok?null:quiz.picked)});
   quiz.answers[quiz.i]=quiz.picked;
   if(ok) quiz.result.right++; else quiz.result.wrong++;
-  save(); advanceQuiz();
+  advanceQuiz();
 }
 function blankIndexes(){
   if(!quiz) return [];
@@ -2501,6 +2513,7 @@ function advanceQuiz(){
     }
     quiz.done=true;
   } else quiz.i++;
+  if(quiz.done) commitQuiz();
   renderQuiz(); renderWrong(); renderStar();
   window.scrollTo(0,0);
 }
@@ -2681,13 +2694,12 @@ document.addEventListener("click",function(ev){
     return;
   }
   if(t.closest("[data-warn-submit]") && quiz){
-    state.quiz=state.quiz||{};
     (quiz.blanks||[]).forEach(function(idx){
-      var qid=quiz.ids[idx], prev=recOf(qid)||{};
-      state.quiz[qid]={s:"wrong", at:todayKey(), n:(prev.n||0)+1, a:null};
+      var qid=quiz.ids[idx], prev=recOf(qid)||quiz.pending[qid]||{};
+      pendingRecord(qid,{s:"wrong", at:todayKey(), n:(prev.n||0)+1, a:null});
       quiz.answers[idx]=null;
     });
-    save();
+    commitQuiz();
     quiz.pendingSubmit=false; quiz.done=true;
     renderQuizDone(); renderWrong(); renderStar();
     return;
@@ -3079,7 +3091,8 @@ function renderAllTasks(){
   if(!total){
     html='<div class="empty">لسه مفيش مهام. أول مهمة تكتبها من الرئيسية هتلاقيها هنا، في كل يوم.</div>';
   } else {
-    html+='<div class="sec"><div class="sec-head"><h2>كل المهام</h2><span class="hint">'+taskCountLabel(total)+'</span></div>';
+    var tot=document.getElementById("alltasks-total"); if(tot) tot.textContent=taskCountLabel(total);
+    html+='<div class="atgrid">';
     groups.forEach(function(g){
       html+='<div class="atgroup"><div class="athead"><span class="ph'+(g.s.photo||subjectPhoto(g.s.name)?" hasphoto":"")+'">'+subjectArt(g.s,32)+'</span>'
         + '<b>'+esc(subjLabel(g.s.name))+'</b><span class="hint">'+taskCountLabel(g.tasks.length)+'</span></div>'
@@ -3092,6 +3105,7 @@ function renderAllTasks(){
     });
     html+='</div>';
   }
+  var tot0=document.getElementById("alltasks-total"); if(tot0 && !total) tot0.textContent="";
   el("alltasks-body").innerHTML=html;
 }
 function openAllTasks(sid){

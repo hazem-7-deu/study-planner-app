@@ -1378,6 +1378,15 @@ body.nums .wrap{padding-left:14px;padding-right:14px}
 .kor{font-size:12.5px;font-weight:700;color:var(--muted2);margin:0 0 6px;text-align:center}
 @media (min-width:760px){ .kall{min-height:58px;font-size:16.5px} .kor{font-size:14px} }
 
+/* ---------- 2.33: the range picker ---------- */
+.rgsum{font-size:14px;font-weight:800;color:var(--purple);text-align:center;margin:2px 0 10px}
+.pkcal .day.range{background:var(--soft);color:var(--ink);border-radius:0}
+.pkcal .day.range-end{background:var(--purple);color:#fff;font-weight:800;border-radius:11px}
+.pkcal .day{cursor:pointer}
+@media (min-width:760px){
+  .rgsum{font-size:16px}
+}
+
 </style>
 </head>
 <body>
@@ -1966,6 +1975,74 @@ function openTimePicker(cur, onDone){
   el("pk-ap").addEventListener("click",function(ev){ var b=ev.target.closest("[data-ap]"); if(!b) return; sel.ap=+b.getAttribute("data-ap"); refresh(); });
   el("pk-save").addEventListener("click",function(){ var v=joinTime(sel.h,sel.m,sel.ap); closeSheet(); onDone(v); });
 }
+function openRangePicker(fromKey, toKey, onDone){
+  var seed=parse(fromKey||todayKey());
+  var v={y:seed.getFullYear(), m:seed.getMonth()};
+  var a=fromKey||todayKey(), b=toKey||null;
+  var dragging=false;
+  function span(){ var lo=a, hi=b||a; if(!lo) return null; if(!hi) hi=lo; return (lo<=hi)?{a:lo,b:hi}:{a:hi,b:lo}; }
+  function label(){
+    var sp=span();
+    if(!sp) return "اختار يوم";
+    if(sp.a===sp.b) return (sp.a===todayKey())?"النهاردة":fmtDay(sp.a);
+    return fmtDay(sp.a)+" ← "+fmtDay(sp.b)+" · "+arDigits(spanDays(sp.a,sp.b))+" أيام";
+  }
+  function draw(){
+    var sp=span();
+    var html='<div class="sh-head"><h3>أيام المهمة</h3></div>'
+      + '<div class="rgsum" id="rg-sum">'+esc(label())+'</div>'
+      + '<div class="pkcal"><div class="pkcal-head"><button id="rg-prev">‹</button><b>'+MONTHS[v.m]+' '+v.y+'</b><button id="rg-next">›</button></div>'
+      + '<div class="cal-grid" id="rg-grid">'+WEEK_ORDER.map(function(dw){ return '<div class="wd">'+WD[dw]+'</div>'; }).join("")
+      + (function(){
+          var first=new Date(v.y,v.m,1), lead=(first.getDay()+1)%7, days=new Date(v.y,v.m+1,0).getDate(), out="";
+          for(var i=0;i<lead;i++) out+='<div class="day mut"></div>';
+          for(var d=1;d<=days;d++){
+            var k=v.y+"-"+pad2(v.m+1)+"-"+pad2(d);
+            var cls="day";
+            if(sp && k>=sp.a && k<=sp.b) cls+=" range";
+            if(sp && (k===sp.a || k===sp.b)) cls+=" range-end";
+            out+='<button class="'+cls+'" data-rgd="'+k+'">'+d+'</button>';
+          }
+          return out;
+        })()
+      + '</div></div>'
+      + '<div class="ditem"><span class="subline">اضغط أول يوم واضغط آخر يوم، أو اسحب من الأول للآخر. يوم واحد يعني مهمة ليوم واحد.</span></div>'
+      + '<div class="btns"><button class="btn" id="rg-cancel">إلغاء</button>'
+      + '<button class="btn primary" id="rg-save">تم</button></div>';
+    el("sheet-in").innerHTML=html;
+    el("rg-prev").addEventListener("click",function(){ v.m--; if(v.m<0){v.m=11;v.y--;} draw(); });
+    el("rg-next").addEventListener("click",function(){ v.m++; if(v.m>11){v.m=0;v.y++;} draw(); });
+    el("rg-cancel").addEventListener("click",closeSheet);
+    el("rg-save").addEventListener("click",function(){
+      var s2=span()||{a:todayKey(),b:todayKey()};
+      closeSheet(); onDone(s2.a,s2.b);
+    });
+    var grid=el("rg-grid");
+    function dayOf(ev){ var t=ev.target.closest?ev.target.closest("[data-rgd]"):null; return t?t.getAttribute("data-rgd"):null; }
+    grid.addEventListener("pointerdown",function(ev){
+      var k=dayOf(ev); if(!k) return;
+      dragging=true; a=k; b=null; draw();
+    });
+    grid.addEventListener("pointerover",function(ev){
+      if(!dragging) return;
+      var k=dayOf(ev); if(!k || k===a) return;
+      b=k; draw();
+    });
+    grid.addEventListener("pointerup",function(){ dragging=false; });
+    grid.addEventListener("pointerleave",function(){ dragging=false; });
+    grid.addEventListener("click",function(ev){
+      var k=dayOf(ev); if(!k) return;
+      if(dragging) return;
+      if(!b && a && k!==a){ b=k; }
+      else if(a===k && !b){ /* stay on one day */ }
+      else { a=k; b=null; }
+      draw();
+    });
+  }
+  openSheet('<div class="sh-head"><h3>أيام المهمة</h3></div>');
+  draw();
+}
+
 function openDatePicker(cur, onDone){
   var start=parse(cur||todayKey());
   var v={y:start.getFullYear(), m:start.getMonth(), d:start.getDate()};
@@ -2069,6 +2146,18 @@ function load(){
     o.subjects.forEach(function(s){ s.tasks=s.tasks||[]; if(!s.color) s.color="#6C4CF1"; });
     if(!o.subjects.length) return fresh();
     o.quiz=o.quiz||{}; o.stars=o.stars||{};
+    (o.subjects||[]).forEach(function(s){ (s.tasks||[]).forEach(function(t){
+      if(t && t.repeat && !t.to){
+        var a=t.from||t.date||todayKey();
+        var end=a;
+        if(t.repeat==="week") end=weekEnd(a,7);
+        else if(t.repeat==="days") end=weekEnd(a,t.len||7);
+        else end=weekEnd(a,7);
+        t.from=a; t.to=end; t.repeat="range";
+        delete t.len; delete t.days;
+      }
+      if(t && t.to && !t.repeat) t.repeat="range";
+    }); });
     o.notes=Array.isArray(o.notes)?o.notes.filter(function(n){ return n && typeof n.text==="string"; }):[];
     o.notes.forEach(function(n){ if(!n.id) n.id=uid("n"); if(!n.at) n.at=Date.now(); });
     if(typeof o.name!=="string") o.name="";
@@ -2134,19 +2223,23 @@ function weekEnd(k,n){ var d=parse(k); d.setDate(d.getDate()+((n||7)-1)); return
 function daysLabel(n){ n=n||7; if(n===1) return "يوم واحد"; if(n===2) return "يومان"; if(n<=10) return n+" أيام"; return n+" يومًا"; }
 function refDay(t){
   if(!t) return todayKey();
-  if(t.repeat!=="week" && t.repeat!=="days") return t.date;
-  var f=t.from||t.date, tk=todayKey();
-  return (tk>=f) ? tk : f;
+  var sp=taskSpan(t), tk=todayKey();
+  if(tk>=sp.a && tk<=sp.b) return tk;
+  return sp.a;
 }
 function wdIdx(k){ return (parse(k).getDay()+1)%7; }
-function taskDays(t){ var d=(t&&t.days&&t.days.length)?t.days:[0,1,2,3,4,5,6]; return d; }
+function taskSpan(t){
+  if(!t) return {a:"",b:""};
+  var a=t.from||t.date||"", b=t.to||"";
+  if(!b) return {a:a,b:a};
+  return (a<=b)?{a:a,b:b}:{a:b,b:a};
+}
+function spanDays(a,b){ if(!a||!b) return 0; var d1=parse(a), d2=parse(b); return Math.round((d2-d1)/86400000)+1; }
 function tasksOn(s,k){ return (s.tasks||[]).filter(function(t){
   if(!t) return false;
-  if(t.repeat!=="week" && t.repeat!=="days") return t.date===k;
-  var f=t.from||t.date;
-  if(k<f) return false;
-  if(t.repeat==="days") return k<=weekEnd(f,t.len);
-  return taskDays(t).indexOf(wdIdx(k))>=0;
+  if(!t.to) return t.date===k;
+  var sp=taskSpan(t);
+  return k>=sp.a && k<=sp.b;
 }); }
 function doneCount(s){ return (s.tasks||[]).filter(function(t){return t && (t.done || (t.doneDays && Object.keys(t.doneDays).length));}).length; }
 function pointsLabel(n){
@@ -2634,13 +2727,21 @@ function renderSubjectScreen(){
     + '<div class="subhead-t"><b>'+esc(subjLabel(s.name))+'</b><i>'+(qs.length?countLabel(qs.length)+' في الأسئلة الإضافية':'لسه مفيش أسئلة')+'</i></div>'
     + '</div>';
 
-  html += '<div class="sec" style="margin-top:16px">'
-    + '<div class="sec-head"><h2>الامتحانات الاسترشادية</h2><span class="hint">'+arDigits(EXAMS_PER_SUBJECT)+' امتحانات</span></div>';
-  html += '<div class="egrid">';
-  for(var i=1;i<=EXAMS_PER_SUBJECT;i++){
-    html += examTile(i,examQuestions(name,i).length,'data-exam="'+i+'" data-exam-sub="'+esc(name)+'"',"الامتحان الاسترشادي");
+  if(view.examsOpen){
+    html += '<div class="sec" style="margin-top:16px">'
+      + '<div class="sec-head"><h2>الامتحانات الاسترشادية</h2><span class="hint">'+arDigits(EXAMS_PER_SUBJECT)+' امتحانات</span></div>';
+    html += '<div class="egrid">';
+    for(var i=1;i<=EXAMS_PER_SUBJECT;i++){
+      html += examTile(i,examQuestions(name,i).length,'data-exam="'+i+'" data-exam-sub="'+esc(name)+'"',"الامتحان الاسترشادي");
+    }
+    html += '</div></div>';
+  } else {
+    html += '<div class="sec" style="margin-top:16px">'
+      + '<div class="sec-head"><h2>الامتحانات</h2></div>'
+      + '<div class="egrid">'
+      +   kayanTile("الامتحانات الاسترشادية", arDigits(EXAMS_PER_SUBJECT)+" امتحانات", 'data-exams-open="1"', EXAMS_PER_SUBJECT)
+      + '</div></div>';
   }
-  html += '</div></div>';
 
   if(/عرب/.test(normName(name))){
     html += '<div class="sec">'
@@ -3137,7 +3238,8 @@ document.addEventListener("click",function(ev){
     view.starSub=(view.starSub===name?null:name); renderStar(); return;
   }
 
-  if(t.closest("[data-bank-back]")){ view.bankSub=null; renderBank(); return; }
+  if(t.closest("[data-bank-back]")){ if(view.examsOpen){ view.examsOpen=false; renderSubjectScreen(); return; } view.bankSub=null; renderBank(); return; }
+  var exo=t.closest("[data-exams-open]"); if(exo){ view.examsOpen=true; renderSubjectScreen(); return; }
   var kb=t.closest("[data-kayan]"); if(kb){ view.kayan="branch"; view.kbranch=null; view.kunit=null; return renderKayan(); }
   var kbr=t.closest("[data-kbranch]"); if(kbr){ view.kbranch=kbr.getAttribute("data-kbranch"); view.kunit=null; return renderKayan(); }
   var ku=t.closest("[data-kunit]"); if(ku){ view.kunit=parseInt(ku.getAttribute("data-kunit"),10); return renderKayan(); }
@@ -3309,7 +3411,7 @@ function renderCalView(){
     list.sort(function(a,b){ return (a.time||"99:99").localeCompare(b.time||"99:99"); }).forEach(function(t){
       var dn1=isDone(t,k); total++; if(dn1) done++;
       html += '<div class="ditem'+(dn1?" done":"")+'" style="padding:10px 15px" data-task="'+t.id+'" data-sub="'+s.id+'">'
-        + '<button class="nm" data-edit-task="'+t.id+'" style="text-align:right">'+esc(t.title)+(t.time?' <span style="color:var(--muted2);font-size:12.5px">· '+t.time+'</span>':'')+(t.repeat==="week"?' <span style="color:var(--purple);font-size:12.5px">· أسبوعي</span>':'')+'</button>'
+        + '<button class="nm" data-edit-task="'+t.id+'" style="text-align:right">'+esc(t.title)+(t.time?' <span style="color:var(--muted2);font-size:12.5px">· '+t.time+'</span>':'')+(t.to?' <span style="color:var(--purple);font-size:12.5px">· فترة</span>':'')+'</button>'
         + '<button class="chk" data-toggle="'+t.id+'" data-day="'+k+'">✓</button></div>';
     });
   });
@@ -3338,6 +3440,12 @@ backdrop.addEventListener("click",closeSheet);
 function openTaskSheetAgain(sid, tid, keep){
   openTaskSheet(sid, tid, keep);
 }
+function rangeLabel(a,b){
+  if(!a) a=todayKey(); if(!b) b=a;
+  if(a>b){ var t2=a; a=b; b=t2; }
+  if(a===b) return (a===todayKey())?"النهاردة":fmtDay(a);
+  return "من "+fmtShort(a)+" لـ "+fmtShort(b)+" · "+spanDays(a,b)+" يوم";
+}
 var WD_NAMES=["السبت","الحد","الاتنين","التلات","الأربع","الخميس","الجمعة"];
 function chosenDaysOrUndef(){
   if(!document.getElementById('t-days')) return undefined;
@@ -3357,32 +3465,18 @@ function openTaskSheet(sid, tid, keep){
   var kTitle=(keep.title!==undefined?keep.title:(editing?(t.title||""):""));
   var kTime=(keep.time!==undefined?keep.time:(editing?(t.time||""):""));
   var kDate=(keep.date!==undefined?keep.date:(editing?t.date:view.date));
-  var kRep=(keep.repeat!==undefined?keep.repeat:(editing?(t.repeat||""):""));
-  var kLen=(keep.len!==undefined?keep.len:(editing?(t.len||7):7));
-  var kDays=(keep.days!==undefined?keep.days:(editing?(t.days||[]):[wdIdx(view.date)]));
+  var sp0=(editing&&t.to)?taskSpan(t):{a:(editing?t.date:view.date),b:(editing?t.date:view.date)};
+  var kFrom=(keep.from!==undefined?keep.from:sp0.a);
+  var kTo=(keep.to!==undefined?keep.to:sp0.b);
   openSheet(
     '<div class="sh-head"><span class="ic">'+subjectSymbol(s.name,22)+'</span><h3>'+(editing?"تعديل المهمة":"مهمة جديدة")+' · '+esc(subjLabel(s.name))+'</h3></div>'
     + '<div class="label">هتعمل إيه؟</div>'
     + '<div class="field"><input id="t-title" type="text" placeholder="مثال: مراجعة الدرس الأول + حل مسائل" value="'+esc(kTitle)+'"></div>'
-    + '<div class="row2"><div><div class="label">الوقت</div>'
-    +   '<button class="field pickfield" id="t-time" data-val="'+esc(kTime)+'">'+(kTime?fmtTime(kTime):"اختار وقت")+'</button></div>'
-    + '<div><div class="label">التاريخ</div>'
-    +   '<button class="field pickfield" id="t-date" data-val="'+kDate+'">'+fmtDay(kDate)+'</button></div></div>'
-    + '<div class="label">التكرار</div>'
-    + '<div class="seg" id="t-rep">'
-    +   '<button class="segbtn'+(kRep?"":" on")+'" data-rep="">مرة واحدة</button>'
-    +   '<button class="segbtn'+(kRep==="days"?" on":"")+'" data-rep="days">أيام معدودة</button>'
-    +   '<button class="segbtn'+(kRep==="week"?" on":"")+'" data-rep="week">أسبوعي</button>'
-    + '</div>'
-    + (kRep==="days"?'<div class="label">عدد الأيام</div>'
-      + '<div class="field"><input id="t-len" type="number" min="1" max="60" inputmode="numeric" value="'+(kLen||7)+'"></div>'
-      + '<div class="ditem"><span class="subline">بتتكتب لوحدها من اليوم ده لآخره، ومش بترجع لأيام عدّت.</span></div>':'')
-    + (kRep==="week"?'<div class="label">أيام الأسبوع</div>'
-      + '<div class="wdays" id="t-days">'+WD_NAMES.map(function(n,i){
-          var on=(kDays||[]).indexOf(i)>=0;
-          return '<button class="wchip'+(on?" on":"")+'" data-wd="'+i+'">'+n+'</button>';
-        }).join("")+'</div>'
-      + '<div class="ditem"><span class="subline">بتتكتب في الأيام اللي تختارها انت، من اليوم ده لأدام، ومش بترجع لأيام عدّت.</span></div>':'')
+    + '<div class="label">الوقت</div>'
+    + '<button class="field pickfield" id="t-time" data-val="'+esc(kTime)+'">'+(kTime?fmtTime(kTime):"اختار وقت")+'</button>'
+    + '<div class="label">أيام المهمة</div>'
+    + '<button class="field pickfield" id="t-date" data-from="'+kFrom+'" data-to="'+kTo+'">'+esc(rangeLabel(kFrom,kTo))+'</button>'
+    + '<div class="ditem"><span class="subline">يوم واحد أو فترة. اضغط أول يوم وآخر يوم، أو اسحب من الأول للآخر.</span></div>'
     + '<div class="btns"><button class="btn" id="t-cancel">إلغاء</button>'
     + (editing?'<button class="btn danger" id="t-del">امسح</button>':'')
     + '<button class="btn primary" id="t-save">حفظ</button></div>',
@@ -3397,45 +3491,36 @@ function openTaskSheet(sid, tid, keep){
   });
   el("t-date").addEventListener("click",function(){
     var btn=el("t-date");
-    openDatePicker(btn.getAttribute("data-val")||view.date, function(v){
-      btn.setAttribute("data-val", v); btn.textContent=fmtDay(v);
-      openTaskSheetAgain(sid, tid, {title:el("t-title")?el("t-title").value:"", time:el("t-time")?el("t-time").getAttribute("data-val"):"", date:v, repeat:(document.querySelector("#t-rep .segbtn.on")?document.querySelector("#t-rep .segbtn.on").getAttribute("data-rep"):""), len:el("t-len")?el("t-len").value:undefined, days:chosenDaysOrUndef()});
+    var from=btn.getAttribute("data-from")||view.date;
+    var to=btn.getAttribute("data-to")||from;
+    var ttl=el("t-title")?el("t-title").value:"";
+    var tm=el("t-time")?el("t-time").getAttribute("data-val"):"";
+    openRangePicker(from,to,function(a,b){
+      if(editing && t){
+        t.from=a; t.to=b; t.date=a; t.repeat=(a!==b)?"range":"";
+        if(a===b) delete t.to;
+        save(); renderAll();
+      }
+      openTaskSheetAgain(sid, tid, {title:ttl, time:tm, from:a, to:b});
+      toast("أيام المهمة اتحفظت");
     });
   });
-  [].forEach.call(document.querySelectorAll('#t-rep [data-rep]'),function(b){
-    b.addEventListener("click",function(){
-      openTaskSheetAgain(sid, tid, {title:el("t-title")?el("t-title").value:"", time:el("t-time")?el("t-time").getAttribute("data-val"):"", date:el("t-date")?el("t-date").getAttribute("data-val"):view.date, repeat:b.getAttribute("data-rep"), len:el("t-len")?el("t-len").value:undefined, days:chosenDaysOrUndef()});
-    });
-  });
-  [].forEach.call(document.querySelectorAll('#t-days .wchip'),function(b){
-    b.addEventListener("click",function(){ b.classList.toggle("on"); });
-  });
+
   el("t-cancel").addEventListener("click",closeSheet);
   el("t-save").addEventListener("click",function(){
     var title=(el("t-title").value||"").trim();
     if(!title){ el("t-title").focus(); return; }
     var time=el("t-time").getAttribute("data-val")||"";
-    var date=el("t-date").getAttribute("data-val")||view.date;
-    var repEl=document.querySelector("#t-rep .segbtn.on");
-    var rep=repEl?repEl.getAttribute("data-rep"):"";
-    var lenEl=el("t-len");
-    var picked=chosenDays();
-    var len=lenEl?(parseInt(lenEl.value,10)||7):7;
-    if(len<1) len=1; if(len>60) len=60;
+    var from=el("t-date").getAttribute("data-from")||view.date;
+    var to=el("t-date").getAttribute("data-to")||from;
+    if(from>to){ var tmp=from; from=to; to=tmp; }
     if(editing){
-      var oldDate=t.date;
-      t.title=title; t.time=time; t.date=date; t.repeat=rep;
-      if(!rep){ delete t.doneDays; delete t.from; delete t.len; delete t.days; }
-      else {
-        if(!t.from || oldDate!==date){ t.from=date; }
-        if(rep==="days"){ t.len=len; delete t.days; }
-        else { t.days=(picked.length?picked:[wdIdx(date)]); delete t.len; }
-      }
+      t.title=title; t.time=time; t.date=from; t.from=from;
+      if(to!==from){ t.to=to; t.repeat="range"; } else { delete t.to; t.repeat=""; delete t.doneDays; }
     }
     else {
-      var nt={id:uid("t"),title:title,time:time,date:date,done:false,doneAt:"",repeat:rep,from:rep?date:"",len:0};
-      if(rep==="days") nt.len=len;
-      if(rep==="week") nt.days=(picked.length?picked:[wdIdx(date)]);
+      var nt={id:uid("t"),title:title,time:time,date:from,from:from,done:false,doneAt:""};
+      if(to!==from){ nt.to=to; nt.repeat="range"; }
       s.tasks.push(nt);
     }
     save(); closeSheet(); renderAll(); toast(editing?"تم تعديل المهمة":"تمت إضافة المهمة");
@@ -3651,7 +3736,7 @@ function renderAllTasks(){
             var dn2=isDone(t, refDay(t));
             return '<div class="ditem'+(dn2?" done":"")+'" data-task="'+t.id+'" data-sub="'+g.s.id+'">'
               + '<button class="nm" data-edit-task="'+t.id+'" style="text-align:right">'+esc(t.title)
-              + '<span class="atdate">'+(t.repeat==="week"?"أسبوعي "+daysLabel(t.len)+" · ":"")+fmtShort(t.date)+(t.time?" · "+fmtTime(t.time):"")+'</span></button>'
+              + '<span class="atdate">'+(t.to?"فترة · ":"")+fmtShort(t.date)+(t.time?" · "+fmtTime(t.time):"")+'</span></button>'
               + '<button class="stchip'+(dn2?" on":"")+'" data-toggle="'+t.id+'" data-day="'+refDay(t)+'">'+(dn2?"خلصت":"لسه")+'</button></div>';
           }).join("")+'</div></div>';
     });

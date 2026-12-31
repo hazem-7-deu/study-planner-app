@@ -1747,7 +1747,7 @@ function avRowHTML(sex,cur,size,attr){
   }).join("");
 }
 /* ---------------- question bank + quiz ---------------- */
-var APP_VERSION="2.2";
+var APP_VERSION="2.3";
 var BANK={version:1,questions:[]};
 /* one photograph per subject; a subject without one falls back to its icon */
 /* one drawn symbol per subject, in the same family as the reference's graphics */
@@ -2831,9 +2831,15 @@ function updateStrip(html){
   b.hidden=false;
   b.innerHTML=html;
 }
+var lastUpdateUrl="";
 function startUpdate(url, btn){
+  lastUpdateUrl=url||lastUpdateUrl;
   var native=(typeof AndroidApp!=="undefined" && AndroidApp && AndroidApp.installUpdate);
-  if(!native){ window.open(url,"_blank"); return; }
+  if(!native){
+    updateStrip('<span class="ub-ic">'+iconSVG("check",18)+'</span>'
+      + '<span class="ub-tx"><b>التحديث بيتنزّل جوه التطبيق</b><i>اقفل التطبيق وافتحه تاني، وبعدين اضغط تحميل.</i></span>');
+    return;
+  }
   var ok=false;
   try{ ok=AndroidApp.installUpdate(url); }catch(e){ ok=false; }
   if(!ok){
@@ -2850,15 +2856,12 @@ window.__updateProgress=function(pct){
   if(p) p.textContent=Math.max(0,Math.min(100,pct|0))+"%";
 };
 window.__updateFailed=function(){
-  var url="";
-  var b=document.querySelector("#updatebar [data-dl]");
   updateStrip('<span class="ub-ic">'+iconSVG("check",18)+'</span>'
-    + '<span class="ub-tx"><b>التنزيل جوه التطبيق ماقدرش يكمل</b><i>تقدر تنزّله من صفحة الإصدار.</i></span>'
-    + '<button class="ub-go" data-open="1">افتح الصفحة</button>');
-  var o=document.querySelector("#updatebar [data-open]");
-  if(o) o.addEventListener("click",function(){
-    try{ if(typeof AndroidApp!=="undefined" && AndroidApp.openUrl) AndroidApp.openUrl("https://github.com/hazem-7-deu/study-planner-app/releases/latest"); }catch(e){}
-  });
+    + '<span class="ub-tx"><b>التحديث ماقدرش يكمّل</b><i>اضغط حاول تاني، وهو هينزّل ويثبّت جوه التطبيق.</i></span>'
+    + '<button class="ub-go" data-dl="'+esc(lastUpdateUrl)+'">حاول تاني</button>');
+};
+window.__updateHandedOff=function(){
+  var b=el("updatebar"); if(b){ b.hidden=true; b.innerHTML=""; }
 };
 window.__updateAvailable=function(ver,url){
   try{

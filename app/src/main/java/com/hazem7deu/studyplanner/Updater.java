@@ -31,6 +31,8 @@ final class Updater {
 
     private static final String TAG_PREFIX = "study-planner-update-";
     private static long downloadId = -1L;
+    /** The file we asked DownloadManager to write, kept so the installer gets a real path. */
+    private static File destFile;
     private static BroadcastReceiver receiver;
     private static WebView target;
     private static Handler poller;
@@ -62,9 +64,9 @@ final class Updater {
         }
         target = web;
         try {
-            File dir = a.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
-            if (dir == null) dir = new File(a.getFilesDir(), "updates");
-            File updates = new File(a.getExternalFilesDir(null), "updates");
+            File base = a.getExternalFilesDir(null);
+            if (base == null) base = a.getFilesDir();
+            File updates = new File(base, "updates");
             if (!updates.exists()) updates.mkdirs();
 
             DownloadManager dm = (DownloadManager) a.getSystemService(Context.DOWNLOAD_SERVICE);
@@ -74,7 +76,9 @@ final class Updater {
             req.setTitle("مذاكرتي");
             req.setDescription("تنزيل التحديث");
             req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE);
-            req.setDestinationInExternalFilesDir(a, null, "updates/" + TAG_PREFIX + System.currentTimeMillis() + ".apk");
+            final String name = "updates/" + TAG_PREFIX + System.currentTimeMillis() + ".apk";
+            req.setDestinationInExternalFilesDir(a, null, name);
+            destFile = new File(updates, name.substring("updates/".length()));
             req.setMimeType("application/vnd.android.package-archive");
             downloadId = dm.enqueue(req);
 
@@ -155,20 +159,52 @@ final class Updater {
 
     private static void install(Activity a, long id) {
         try {
-            DownloadManager dm = (DownloadManager) a.getSystemService(Context.DOWNLOAD_SERVICE);
-            if (dm == null) { fail(target); return; }
-            Uri fileUri = dm.getUriForDownloadedFile(id);
-            if (fileUri == null) { fail(target); return; }
+            File file = destFile;
+            if (file == null || !file.exists()) file = downloadedFile(a, id);
+            if (file == null || !file.exists()) { fail(target); return; }
 
-            File file = new File(fileUri.getPath() == null ? "" : fileUri.getPath());
             Uri share = FileProvider.getUriForFile(a, a.getPackageName() + ".files", file);
 
             Intent i = new Intent(Intent.ACTION_VIEW);
             i.setDataAndType(share, "application/vnd.android.package-archive");
             i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
             a.startActivity(i);
+            handedOff();
         } catch (Exception e) {
             fail(target);
+        }
+    }
+
+    /** Ask DownloadManager where the file really landed. */
+    private static File downloadedFile(Activity a, long id) {
+        try {
+            DownloadManager dm = (DownloadManager) a.getSystemService(Context.DOWNLOAD_SERVICE);
+            if (dm == null) return null;
+            android.database.Cursor c = dm.query(new DownloadManager.Query().setFilterById(id));
+            if (c == null) return null;
+            String local = null;
+            try {
+                if (c.moveToFirst()) {
+                    int idx = c.getColumnIndex(DownloadManager.COLUMN_LOCAL_URI);
+                    if (idx >= 0) local = c.getString(idx);
+                }
+            } finally {
+                c.close();
+            }
+            if (local == null || local.length() == 0) return null;
+            Uri u = Uri.parse(local);
+            if ("file".equals(u.getScheme())) return new File(u.getPath());
+            return null;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private static void handedOff() {
+        if (target == null) return;
+        try {
+            target.evaluateJavascript("window.__updateHandedOff&&window.__updateHandedOff()", null);
+        } catch (Exception ignored) {
         }
     }
 

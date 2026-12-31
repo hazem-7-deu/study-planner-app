@@ -27,18 +27,24 @@ adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 
 echo "=== run 1: write today's entry through the UI"
 adb shell am instrument -w \
-  -e class 'com.hazem7deu.studyplanner.PlannerTest#writesTodayEntry' \
+  -e class 'com.hazem7deu.studyplanner.PlannerTest#plansATask' \
   com.hazem7deu.studyplanner.test/androidx.test.runner.AndroidJUnitRunner
 
 echo "=== kill the app, then run 2: read it back in a new process"
 adb shell am force-stop com.hazem7deu.studyplanner
 sleep 2
 adb shell am instrument -w \
-  -e class 'com.hazem7deu.studyplanner.PlannerTest#entrySurvivesRestart' \
+  -e class 'com.hazem7deu.studyplanner.PlannerTest#taskSurvivesRestart' \
   com.hazem7deu.studyplanner.test/androidx.test.runner.AndroidJUnitRunner
 
 mkdir -p screenshots
 for f in app-01-home app-02-task-sheet app-03-planned app-04-after-restart; do
   adb exec-out run-as com.hazem7deu.studyplanner cat "files/$f.png" > "screenshots/$f.png" 2>/dev/null || true
 done
+
+# a plain screencap of the running app, independent of the test's own screenshots
+adb shell am force-stop com.hazem7deu.studyplanner
+adb shell am start -W -n com.hazem7deu.studyplanner/.MainActivity >/dev/null
+sleep 12
+adb exec-out screencap -p > screenshots/device-home.png
 ls -l screenshots || true

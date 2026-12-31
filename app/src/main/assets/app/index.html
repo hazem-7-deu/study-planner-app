@@ -2900,8 +2900,8 @@ function updateStatusText(){
   if(!raw) return "لسه ما فحصش. الفحص بيحصل لوحده كل مرة تفتح التطبيق.";
   if(raw.indexOf("newer:")===0) return "فيه نسخة أحدث: "+raw.slice(6)+". الشريط فوق في الرئيسية بيظهر بزرار التحميل.";
   if(raw.indexOf("same:")===0) return "إنت على آخر نسخة ("+raw.slice(5)+").";
-  if(raw.indexOf("api:")===0) return "جيت هاب رد "+raw.slice(4)+" على الفحص. جرّب تاني بعد شوية.";
-  if(raw.indexOf("net:")===0) return "الفحص ما وصلش لنت ("+raw.slice(4)+"). التطبيق شغال عادي من غير نت.";
+  if(raw.indexOf("api:")===0) return "جيت هاب رد "+raw.slice(4).split("@")[0]+" على الفحص. جرّب تاني بعد شوية.";
+  if(raw.indexOf("net:")===0) return "الفحص ما وصلش لنت ("+raw.slice(4).split("@")[0]+"). التطبيق شغال عادي من غير نت.";
   if(raw.indexOf("err:")===0) return "الفحص وقف على خطأ ("+raw.slice(4)+").";
   return raw;
 }

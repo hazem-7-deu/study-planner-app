@@ -856,7 +856,7 @@ body.setupmode .wrap{padding-bottom:40px}
 .pcard .delx svg{width:14px;height:14px}
 
 /* the subject block on الأسئلة / الأخطاء / المميزة: bigger, with a real picture */
-.cardsrow.subrow{grid-template-columns:repeat(2,1fr);gap:12px}
+.cardsrow.subrow{grid-template-columns:repeat(3,1fr);gap:10px}
 @media (min-width:700px){ .cardsrow.subrow{grid-template-columns:repeat(4,1fr);gap:14px} }
 @media (min-width:1040px){ .cardsrow.subrow{grid-template-columns:repeat(6,1fr)} }
 .cardsrow.subrow .pcard.big{min-height:196px;padding:10px 10px 14px;gap:9px;border-radius:22px}
@@ -932,7 +932,7 @@ body.reviewmode .wrap{padding-left:98px}
 .pcard .ph img{object-fit:contain;background:var(--tint)}
 .subhead .ph img{object-fit:contain}
 @media (max-width:699px){
-  .cardsrow.subrow{grid-template-columns:repeat(2,1fr);gap:12px}
+  .cardsrow.subrow{grid-template-columns:repeat(3,1fr);gap:10px}
   .cardsrow.subrow .pcard{min-height:auto;padding:10px 10px 12px;gap:8px}
   .cardsrow.subrow .pcard .ph{height:112px;border-radius:16px}
   .cardsrow.subrow .pcard .nm{font-size:14px}
@@ -1232,15 +1232,77 @@ body.nums .wrap{padding-left:14px;padding-right:14px}
 }
 
 /* 2.28: الأسئلة والأخطاء والمميزة: two rows of bigger cards */
-.cardsrow.subrow{grid-template-columns:repeat(2,1fr);gap:12px}
+.cardsrow.subrow{grid-template-columns:repeat(3,1fr);gap:10px}
 .cardsrow.subrow .pcard.big{min-height:auto;padding:11px 11px 14px;border-radius:20px;gap:7px}
 .cardsrow.subrow .pcard .ph{height:122px;border-radius:16px}
 .cardsrow.subrow .pcard .nm{font-size:16px}
 .cardsrow.subrow .pcard .pts{font-size:12px;padding:5px 13px}
+@media (max-width:699px){
+  .cardsrow.subrow .pcard.big{padding:8px 8px 11px;border-radius:16px;gap:5px}
+  .cardsrow.subrow .pcard .ph{height:84px;border-radius:12px}
+  .cardsrow.subrow .pcard .nm{font-size:13.5px}
+  .cardsrow.subrow .pcard .pts{font-size:10.5px;padding:3px 9px}
+}
 @media (min-width:600px) and (max-height:560px){
   .cardsrow.subrow{grid-template-columns:repeat(3,1fr);gap:12px}
   .cardsrow.subrow .pcard.big{padding:9px 10px 12px}
   .cardsrow.subrow .pcard .ph{height:104px}
+}
+
+/* ---------- 2.29: every subject picture is shown complete, never cropped ---------- */
+.pcard .ph img,
+.pcard .ph.hasphoto img,
+.cardsrow.subrow .pcard.big .ph img,
+.atph img,
+.athead .ph img,
+.ptile .pic img,
+.subhead .ph img,
+.daypane .subline img{object-fit:contain !important;object-position:center !important;background:var(--tint)}
+
+/* ---------- 2.29: a tablet is not a big phone ---------- */
+@media (min-width:760px){
+  /* a tablet gets the wide rail, not the phone strip with its labels stacked */
+  .tabs{position:fixed;top:0;bottom:0;left:0;right:auto;width:190px;display:flex;flex-direction:column;border-top:0;border-left:0;border-right:1px solid var(--line);padding:18px 14px;background:var(--panel)}
+  .tabs .inner{flex:1;display:flex;flex-direction:column;gap:6px;max-width:none;height:auto;justify-content:flex-start}
+  .tab{flex:none;flex-direction:row;justify-content:flex-start;gap:11px;margin:0;padding:12px 13px;border-radius:15px;font-size:15px;font-weight:600;color:var(--muted)}
+  .tab .icwrap{width:24px;height:24px;background:none}
+  .tab svg{width:21px;height:21px}
+  .tab.on{background:linear-gradient(135deg,var(--purple2),var(--purple));color:#fff;box-shadow:0 10px 22px rgba(108,76,241,.3)}
+  .wrap{max-width:1060px;margin:0;padding:0 26px 30px 216px}
+  body.quizmode .wrap{padding-left:216px}
+  /* home */
+  #strip{gap:14px}
+  #strip .pcard{padding:12px 12px 15px;border-radius:22px;gap:8px}
+  #strip .pcard .ph{height:172px;border-radius:18px}
+  #strip .pcard .nm{font-size:18px}
+  #strip .pcard .pts{font-size:13px;padding:5px 14px}
+  /* كل المهام */
+  .atgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+  .atgroup{padding:16px 18px 10px;border-radius:22px}
+  .atgroup .atph{width:186px;border-radius:20px;margin-bottom:10px}
+  .athead b{font-size:18px}
+  .athead .hint{font-size:13px}
+  .atgroup .ditem .nm{font-size:18px}
+  .atgroup .atdate{font-size:13px}
+  .atgroup .stchip{font-size:12.5px;padding:6px 12px}
+  /* الأسئلة والأخطاء والمميزة */
+  .cardsrow.subrow{gap:16px}
+  .cardsrow.subrow .pcard.big{padding:13px 13px 16px;border-radius:22px;gap:9px}
+  .cardsrow.subrow .pcard .ph{height:156px;border-radius:18px}
+  .cardsrow.subrow .pcard .nm{font-size:18px}
+  .cardsrow.subrow .pcard .pts{font-size:13px;padding:5px 14px}
+  /* notes */
+  .ntx{font-size:18px}
+  .ncomposer textarea{font-size:18px;min-height:90px}
+  .nfield textarea{font-size:18px}
+  .nadd{font-size:15px;padding:12px 26px}
+  /* calendar picked day */
+  .daypane .ditem .nm{font-size:18px}
+  .daypane .sec-head h2{font-size:19px}
+  /* خطة اليوم */
+  .plan2 .p2head h3{font-size:20px}
+  .plan2 .task .ttl{font-size:16px}
+  .plan2 .p2foot .primary{font-size:17px;min-height:64px}
 }
 
 </style>
@@ -1990,14 +2052,15 @@ function setDone(t,k,v){
     t.done=Object.keys(t.doneDays).length>0; t.doneAt=v?k:"";
   } else { t.done=!!v; t.doneAt=v?k:""; }
 }
-function weekEnd(k){ var d=parse(k); d.setDate(d.getDate()+6); return key(d); }
+function weekEnd(k,n){ var d=parse(k); d.setDate(d.getDate()+((n||7)-1)); return key(d); }
+function daysLabel(n){ n=n||7; if(n===1) return "يوم واحد"; if(n===2) return "يومان"; if(n<=10) return n+" أيام"; return n+" يومًا"; }
 function refDay(t){
   if(!t) return todayKey();
   if(t.repeat!=="week") return t.date;
   var f=t.from||t.date, tk=todayKey();
-  return (tk>=f && tk<=weekEnd(f)) ? tk : f;
+  return (tk>=f && tk<=weekEnd(f,t.len)) ? tk : f;
 }
-function tasksOn(s,k){ return (s.tasks||[]).filter(function(t){ if(!t) return false; if(t.repeat!=="week") return t.date===k; var f=t.from||t.date; return k>=f && k<=weekEnd(f); }); }
+function tasksOn(s,k){ return (s.tasks||[]).filter(function(t){ if(!t) return false; if(t.repeat!=="week") return t.date===k; var f=t.from||t.date; return k>=f && k<=weekEnd(f,t.len); }); }
 function doneCount(s){ return (s.tasks||[]).filter(function(t){return t && (t.done || (t.doneDays && Object.keys(t.doneDays).length));}).length; }
 function pointsLabel(n){
   if(!n) return "0 نقطة";
@@ -3082,6 +3145,7 @@ function openTaskSheet(sid, tid, keep){
   var kTime=(keep.time!==undefined?keep.time:(editing?(t.time||""):""));
   var kDate=(keep.date!==undefined?keep.date:(editing?t.date:view.date));
   var kRep=(keep.repeat!==undefined?keep.repeat:(editing?(t.repeat||""):""));
+  var kLen=(keep.len!==undefined?keep.len:(editing?(t.len||7):7));
   openSheet(
     '<div class="sh-head"><span class="ic">'+subjectSymbol(s.name,22)+'</span><h3>'+(editing?"تعديل المهمة":"مهمة جديدة")+' · '+esc(subjLabel(s.name))+'</h3></div>'
     + '<div class="label">هتعمل إيه؟</div>'
@@ -3095,7 +3159,9 @@ function openTaskSheet(sid, tid, keep){
     +   '<button class="segbtn'+(kRep==="week"?"":" on")+'" data-rep="">مرة واحدة</button>'
     +   '<button class="segbtn'+(kRep==="week"?" on":"")+'" data-rep="week">أسبوعي</button>'
     + '</div>'
-    + (kRep==="week"?'<div class="ditem"><span class="subline">هتتكتب لوحدها على السبت والحد والاتنين والتلات والأربع والخميس والجمعة، وتعدلها مرة واحدة.</span></div>':'')
+    + (kRep==="week"?'<div class="label">عدد الأيام</div>'
+      + '<div class="field"><input id="t-len" type="number" min="1" max="60" inputmode="numeric" value="'+(kLen||7)+'"></div>'
+      + '<div class="ditem"><span class="subline">بتتكتب لوحدها من اليوم ده لآخره، ومش بترجع لأيام عدّت. عدّلها مرة واحدة.</span></div>':'')
     + '<div class="btns"><button class="btn" id="t-cancel">إلغاء</button>'
     + (editing?'<button class="btn danger" id="t-del">امسح</button>':'')
     + '<button class="btn primary" id="t-save">حفظ</button></div>',
@@ -3105,19 +3171,19 @@ function openTaskSheet(sid, tid, keep){
     var btn=el("t-time");
     openTimePicker(btn.getAttribute("data-val")||"", function(v){
       btn.setAttribute("data-val", v); btn.textContent=fmtTime(v);
-      openTaskSheetAgain(sid, tid, {title:el("t-title")?el("t-title").value:"", time:v, date:el("t-date")?el("t-date").getAttribute("data-val"):view.date});
+      openTaskSheetAgain(sid, tid, {title:el("t-title")?el("t-title").value:"", time:v, date:el("t-date")?el("t-date").getAttribute("data-val"):view.date, repeat:(document.querySelector("#t-rep .segbtn.on")?document.querySelector("#t-rep .segbtn.on").getAttribute("data-rep"):""), len:el("t-len")?el("t-len").value:undefined});
     });
   });
   el("t-date").addEventListener("click",function(){
     var btn=el("t-date");
     openDatePicker(btn.getAttribute("data-val")||view.date, function(v){
       btn.setAttribute("data-val", v); btn.textContent=fmtDay(v);
-      openTaskSheetAgain(sid, tid, {title:el("t-title")?el("t-title").value:"", time:el("t-time")?el("t-time").getAttribute("data-val"):"", date:v});
+      openTaskSheetAgain(sid, tid, {title:el("t-title")?el("t-title").value:"", time:el("t-time")?el("t-time").getAttribute("data-val"):"", date:v, repeat:(document.querySelector("#t-rep .segbtn.on")?document.querySelector("#t-rep .segbtn.on").getAttribute("data-rep"):""), len:el("t-len")?el("t-len").value:undefined});
     });
   });
   [].forEach.call(document.querySelectorAll('#t-rep [data-rep]'),function(b){
     b.addEventListener("click",function(){
-      openTaskSheetAgain(sid, tid, {title:el("t-title")?el("t-title").value:"", time:el("t-time")?el("t-time").getAttribute("data-val"):"", date:el("t-date")?el("t-date").getAttribute("data-val"):view.date, repeat:b.getAttribute("data-rep")});
+      openTaskSheetAgain(sid, tid, {title:el("t-title")?el("t-title").value:"", time:el("t-time")?el("t-time").getAttribute("data-val"):"", date:el("t-date")?el("t-date").getAttribute("data-val"):view.date, repeat:b.getAttribute("data-rep"), len:el("t-len")?el("t-len").value:undefined});
     });
   });
   el("t-cancel").addEventListener("click",closeSheet);
@@ -3128,13 +3194,19 @@ function openTaskSheet(sid, tid, keep){
     var date=el("t-date").getAttribute("data-val")||view.date;
     var repEl=document.querySelector("#t-rep .segbtn.on");
     var rep=repEl?repEl.getAttribute("data-rep"):"";
+    var lenEl=el("t-len");
+    var len=lenEl?(parseInt(lenEl.value,10)||7):7;
+    if(len<1) len=1; if(len>60) len=60;
     if(editing){
       var oldDate=t.date;
       t.title=title; t.time=time; t.date=date; t.repeat=rep;
-      if(rep!=="week"){ delete t.doneDays; delete t.from; }
-      else if(!t.from || oldDate!==date) t.from=date;
+      if(rep!=="week"){ delete t.doneDays; delete t.from; delete t.len; }
+      else {
+        if(!t.from || oldDate!==date){ t.from=date; }
+        t.len=len;
+      }
     }
-    else { s.tasks.push({id:uid("t"),title:title,time:time,date:date,done:false,doneAt:"",repeat:rep,from:rep==="week"?date:""}); }
+    else { s.tasks.push({id:uid("t"),title:title,time:time,date:date,done:false,doneAt:"",repeat:rep,from:rep==="week"?date:"",len:rep==="week"?len:0}); }
     save(); closeSheet(); renderAll(); toast(editing?"تم تعديل المهمة":"تمت إضافة المهمة");
   });
   if(editing){
@@ -3342,8 +3414,8 @@ function renderAllTasks(){
             var dn2=isDone(t, refDay(t));
             return '<div class="ditem'+(dn2?" done":"")+'" data-task="'+t.id+'" data-sub="'+g.s.id+'">'
               + '<button class="nm" data-edit-task="'+t.id+'" style="text-align:right">'+esc(t.title)
-              + '<span class="atdate">'+(t.repeat==="week"?"أسبوعي · ":"")+fmtShort(t.date)+(t.time?" · "+fmtTime(t.time):"")+'</span></button>'
-              + '<span class="stchip">'+(dn2?"خلصت":"لسه")+'</span></div>';
+              + '<span class="atdate">'+(t.repeat==="week"?"أسبوعي "+daysLabel(t.len)+" · ":"")+fmtShort(t.date)+(t.time?" · "+fmtTime(t.time):"")+'</span></button>'
+              + '<button class="stchip'+(dn2?" on":"")+'" data-toggle="'+t.id+'" data-day="'+refDay(t)+'">'+(dn2?"خلصت":"لسه")+'</button></div>';
           }).join("")+'</div></div>';
     });
     html+='</div>';

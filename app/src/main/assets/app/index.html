@@ -226,14 +226,206 @@ h1,h2,h3,h4{margin:0;font-weight:700;letter-spacing:-.01em}
 .empty{padding:26px 14px;text-align:center;font-size:12.5px;color:var(--muted2);line-height:1.8}
 .toast{position:fixed;bottom:96px;right:50%;transform:translateX(50%) translateY(12px);background:rgba(29,26,43,.92);color:#fff;font-size:12.5px;padding:9px 16px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .2s ease,transform .2s ease;z-index:40}
 .toast.on{opacity:1;transform:translateX(50%) translateY(0)}
+/* a section hidden by the app must stay hidden, whatever display a media query gives it */
+[hidden]{display:none !important}
+
+/* ---------- question bank ---------- */
+.note{background:linear-gradient(135deg,#F3EEFF,#FBFAFF 72%);border:1px solid #E4DAFD;border-radius:20px;padding:15px 15px 16px;box-shadow:var(--shadow-sm);position:relative;overflow:hidden;margin-top:14px}
+.note::after{content:"";position:absolute;left:-34px;top:-34px;width:118px;height:118px;border-radius:50%;background:radial-gradient(circle,#E6DBFF,rgba(230,219,255,0))}
+.note .note-ic{width:40px;height:40px;border-radius:13px;background:#fff;color:var(--purple);display:grid;place-items:center;box-shadow:var(--shadow-sm);margin-bottom:10px;position:relative}
+.note b{font-size:14px;display:block;position:relative}
+.note p{margin:6px 0 0;font-size:12.5px;color:var(--muted);line-height:1.8;position:relative}
+.grid6{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.sq{background:var(--card);border:1.5px solid var(--line);border-radius:18px;box-shadow:var(--shadow-sm);padding:13px 6px 11px;display:flex;flex-direction:column;align-items:center;gap:5px;transition:transform .12s ease,border-color .18s ease}
+.sq:active{transform:scale(.97)}
+.sq .ic{width:36px;height:36px;border-radius:12px;background:var(--soft2);display:grid;place-items:center}
+.sq .nm{font-size:12px;font-weight:700;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sq .cnt{font-size:10px;color:var(--muted2);font-weight:600;padding:1px 7px;border-radius:999px}
+.sq .cnt.hot{color:var(--purple);background:var(--soft)}
+.sq.on{border-color:var(--purple);background:linear-gradient(180deg,#FBFAFF,#F3EEFF);box-shadow:0 8px 20px rgba(108,76,241,.16)}
+.grouph{display:flex;align-items:center;gap:8px;margin:16px 4px 2px;font-size:11.5px;color:var(--muted);font-weight:600}
+.grouph .ln{flex:1;height:1px;background:var(--line2)}
+
+/* ---------- question rows ---------- */
+.qrow{display:flex;align-items:center;gap:8px;padding:10px 11px;border-radius:16px;background:var(--soft2);margin-top:8px;border:1px solid transparent}
+.qrow .q{flex:1;min-width:0;text-align:start;display:block}
+.qrow .t{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13px;line-height:1.6;text-align:start}
+.qrow .m{display:flex;align-items:center;gap:6px;margin-top:4px;font-size:10.5px;color:var(--muted2)}
+.qrow .bdg{font-size:10px;font-weight:700;border-radius:999px;padding:1px 7px}
+.qrow .bdg.no{color:#D6455A;background:#FFF0F2}
+.qrow .bdg.sk{color:#B4801F;background:var(--amber-soft)}
+.qrow .redo{flex:none;display:flex;align-items:center;gap:5px;font-size:11px;font-weight:700;color:var(--purple);background:#fff;border:1px solid var(--line2);border-radius:11px;padding:8px 9px}
+.qrow .redo:active{background:var(--soft)}
+.qrow .starbtn{flex:none;width:30px;height:30px;border-radius:10px;display:grid;place-items:center;color:var(--muted2);background:#fff;border:1px solid var(--line)}
+.qrow .starbtn.on{color:var(--amber);background:var(--amber-soft);border-color:#F6E0BC}
+.qrow .starbtn svg{fill:currentColor}
+
+/* ---------- quiz page ---------- */
+body.quizmode .tabs{display:none}
+body.quizmode .wrap{padding-bottom:120px}
+.qtop{display:flex;align-items:center;gap:8px;padding:16px 2px 0}
+.qtop .qback{flex:none;width:40px;height:40px;border-radius:13px;background:#fff;box-shadow:var(--shadow-sm);display:grid;place-items:center;color:var(--ink);font-size:19px;line-height:1}
+.qtop .qback svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.qtop .mid span{white-space:nowrap}
+.qtop .mid{flex:1;min-width:0;text-align:center}
+.qtop .mid b{display:block;font-size:13.5px;font-weight:700}
+.qtop .mid span{display:block;font-size:11px;color:var(--muted2);margin-top:1px}
+.qtop .qstar{flex:none;width:40px;height:40px;border-radius:13px;background:#fff;box-shadow:var(--shadow-sm);display:grid;place-items:center;color:var(--muted2)}
+.qtop .qstar svg{fill:transparent}
+.qtop .qstar.on{color:var(--amber);background:var(--amber-soft)}
+.qtop .qstar.on svg{fill:currentColor}
+.qprog{height:7px;border-radius:7px;background:var(--soft);margin:12px 2px 0;overflow:hidden}
+.qprog i{display:block;height:100%;border-radius:7px;background:linear-gradient(90deg,var(--purple2),var(--purple));transition:width .35s ease}
+.qcard{background:#fff;border-radius:22px;border:1px solid var(--line);box-shadow:var(--shadow);padding:16px;margin-top:14px}
+.qcard .tag{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;color:var(--purple);background:var(--soft);border-radius:999px;padding:4px 11px}
+.qcard .qt{font-size:15.5px;font-weight:600;line-height:1.9;margin-top:10px;text-align:start}
+.opts{margin-top:12px}
+.opt{display:flex;align-items:center;gap:11px;width:100%;padding:13px 14px;border-radius:16px;border:1.5px solid var(--line2);background:#fff;margin-top:9px;text-align:start}
+.opt:active{background:var(--soft2)}
+.opt .rd{flex:none;width:22px;height:22px;border-radius:50%;border:1.8px solid var(--line2);display:grid;place-items:center;color:transparent;font-size:12px}
+.opt .tx{flex:1;min-width:0;font-size:14px;line-height:1.65;text-align:start}
+.opt.on{border-color:var(--purple);background:var(--soft)}
+.opt.on .rd{background:var(--purple);border-color:var(--purple);color:#fff}
+.opt.right{border-color:var(--green);background:var(--green-soft)}
+.opt.right .rd{background:var(--green);border-color:var(--green);color:#fff}
+.opt.wrongpick{border-color:#EF5B6B;background:#FFF4F5}
+.opt.wrongpick .rd{background:#EF5B6B;border-color:#EF5B6B;color:#fff}
+.fb{margin-top:14px;border-radius:16px;padding:12px 14px}
+.fb.ok{background:var(--green-soft);border:1px solid #CDEEDC}
+.fb.no{background:#FFF6F7;border:1px solid #F8D9DE}
+.fb .fb-h{font-size:12.5px;font-weight:700}
+.fb.ok .fb-h{color:#1E9C63}
+.fb.no .fb-h{color:#D6455A}
+.fb .fb-a{font-size:14px;font-weight:600;margin-top:4px;line-height:1.7;text-align:start}
+.fb p{margin:6px 0 0;font-size:12px;color:var(--muted);line-height:1.8;text-align:start}
+.doneic{width:56px;height:56px;border-radius:18px;background:var(--green-soft);color:var(--green);display:grid;place-items:center;margin:2px auto 0}
+.qfoot{position:fixed;bottom:0;left:0;right:0;z-index:22;background:rgba(255,255,255,.95);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
+.qfoot .in{max-width:560px;margin:0 auto;display:flex;gap:10px}
+.qfoot .next{flex:1;padding:15px;border-radius:16px;background:linear-gradient(135deg,var(--purple),var(--purple2));color:#fff;font-size:14.5px;font-weight:700;box-shadow:0 8px 18px rgba(108,76,241,.28)}
+.qfoot .next.off{opacity:.45;box-shadow:none}
+.qfoot .skipbtn{flex:none;display:flex;align-items:center;gap:6px;padding:15px 16px;border-radius:16px;border:1px solid var(--line2);background:#fff;color:var(--muted);font-size:13px;font-weight:700}
+.qfoot .skipbtn svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---------- small links ---------- */
+.linkbtn{font-size:11.5px;color:var(--purple);font-weight:700}
+.backlink{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;color:var(--purple);background:#fff;border-radius:999px;padding:6px 11px;box-shadow:var(--shadow-sm);margin-top:6px}
+
+/* ---------- avatar picker ---------- */
+.avhead{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.avprev{flex:none;width:58px;height:58px;border-radius:50%;background:var(--soft2);display:grid;place-items:center;overflow:hidden;border:1px solid var(--line)}
+.avprev .avempty{font-size:20px;color:var(--muted2)}
+.avtxt{flex:1;min-width:0}
+.avtxt b{display:block;font-size:13.5px}
+.avtxt span{display:block;font-size:11.5px;color:var(--muted2);line-height:1.65;margin-top:2px}
+.avstrip{display:flex;gap:9px;overflow-x:auto;padding:2px 2px 9px;-webkit-overflow-scrolling:touch}
+.avstrip::-webkit-scrollbar{display:none}
+.avstrip .av{flex:none;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;border:2px solid transparent;background:#fff;box-shadow:var(--shadow-sm)}
+.avstrip .av.on{border-color:var(--purple);box-shadow:0 6px 14px rgba(108,76,241,.22)}
+
+/* ---------- first run ---------- */
+body.setupmode .tabs{display:none}
+body.setupmode .wrap{padding-bottom:40px}
+.setup{padding:26px 2px 0}
+.setup-mark{width:52px;height:52px;border-radius:17px;background:linear-gradient(135deg,var(--purple),var(--purple2));color:#fff;display:grid;place-items:center;box-shadow:0 12px 24px rgba(108,76,241,.28)}
+.setup-hi{font-size:12.5px;color:var(--muted);font-weight:600;margin-top:16px}
+.setup-h{font-size:23px;margin-top:4px;line-height:1.35}
+.setup-p{font-size:12.5px;color:var(--muted);line-height:1.8;margin:7px 0 0}
+.setup-prev{display:flex;justify-content:center;margin:18px 0 4px}
+.setup-ph{width:92px;height:92px;border-radius:50%;display:grid;place-items:center;font-size:32px;font-weight:700;color:var(--purple);background:var(--soft);box-shadow:var(--shadow-sm)}
+.setup-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
+.setup-grid .sav{aspect-ratio:1;border-radius:50%;display:grid;place-items:center;border:2px solid transparent;background:#fff;box-shadow:var(--shadow-sm);padding:2px}
+.setup-grid .sav svg{width:100%;height:100%}
+.setup-grid .sav.on{border-color:var(--purple);box-shadow:0 8px 18px rgba(108,76,241,.24)}
+.setup-go{width:100%;margin-top:20px;padding:16px;border-radius:17px;background:linear-gradient(135deg,var(--purple),var(--purple2));color:#fff;font-size:15px;font-weight:700;box-shadow:0 10px 22px rgba(108,76,241,.3)}
+.setup-note{text-align:center;font-size:11.5px;color:var(--muted2);margin-top:12px;line-height:1.7}
+
+/* ---------- header avatar ---------- */
+.head .avatar{flex:none;width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,var(--purple),var(--purple2));color:#fff;display:grid;place-items:center;box-shadow:var(--shadow-sm);overflow:hidden;font-size:16px;font-weight:700}
+.head .avatar svg{width:42px;height:42px;display:block}
+.head .avatar .avinit{line-height:1}
+
+/* ---------- landscape / wide screens ---------- */
+.cols{display:block}
+@media (min-width:700px){
+  .tabs{top:0;bottom:0;left:auto;right:0;width:98px;border-top:0;border-left:1px solid var(--line);padding:12px 0;background:rgba(255,255,255,.95)}
+  .tabs .inner{flex-direction:column;max-width:none;height:100%;gap:2px}
+  .tab{margin:2px 8px;padding:10px 4px;border-radius:15px;font-size:11px}
+  .tab.on{background:var(--soft)}
+  .tab .icwrap{width:34px;height:24px}
+  .wrap{max-width:none;margin:0;padding:0 122px 22px 24px}
+  .head{padding-top:16px}
+  .cols{display:grid;grid-template-columns:minmax(0,1.06fr) minmax(0,.94fr);column-gap:22px;align-items:start}
+  .strip{flex-wrap:wrap;overflow:visible;padding-bottom:0}
+  .subcard{width:calc((100% - 30px)/4)}
+  .hintcard{display:flex;align-items:center;gap:14px;padding:12px 16px}
+  .hintcard .hc-top{margin:0}
+  .hintcard p{flex:1;margin:0;min-width:0}
+  .hintcard .hc-btn{flex:none}
+  .ringcard .ring{width:92px;height:92px}
+  .head{padding-top:12px}
+  .sec{margin-top:16px}
+  #v-subjects{display:grid;grid-template-columns:1fr 1fr;column-gap:18px;align-items:start}
+  #v-subjects .head,#v-subjects #s-add{grid-column:1/-1}
+  #v-cal,#v-stats{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:22px;align-items:start}
+  #v-cal .head,#v-stats .head{grid-column:1/-1}
+  #v-stats #stat-list{grid-column:1/-1}
+  .grid6{grid-template-columns:repeat(6,1fr)}
+  .qcard{max-width:760px;margin-left:auto;margin-right:auto}
+  .qcard .opts{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+  .qcard .opt{margin-top:0}
+  .qfoot{right:98px}
+  .qtop,.qprog{max-width:760px;margin-left:auto;margin-right:auto}
+  .setup{max-width:560px;margin:0 auto}
+  body.setupmode .wrap{padding-right:24px}
+}
+
+@media (min-width:1040px){
+  .cols{grid-template-columns:minmax(0,1.04fr) minmax(0,.84fr) minmax(0,.92fr)}
+  .tile b{font-size:16px}
+  .cal{padding:12px 10px 10px}
+  .cal-grid{gap:3px}
+  .day{font-size:11.5px}
+}
+
+/* the soft corner decoration must never sit on top of the card's own content */
+.hintcard > *{position:relative;z-index:1}
+.hintcard::after{z-index:0}
+.hintcard .hc-btn{white-space:nowrap}
+@media (min-width:700px){
+  .hintcard{gap:12px}
+  .hintcard p{max-width:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}
+/* ---------- setup: the picked avatar sits next to its label ---------- */
+.labelrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:16px 4px 8px}
+.labelrow .label{margin:0}
+.labelrow .picked{width:30px;height:30px;flex:none;display:grid;place-items:center}
+.labelrow .picked svg{border-radius:50%;display:block;box-shadow:var(--shadow-sm)}
+
 </style>
 </head>
 <body>
 <div class="wrap">
 
+  <!-- ================= FIRST RUN ================= -->
+  <section id="v-setup" hidden>
+    <div class="setup">
+      <div class="setup-mark"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v15.5H6.5A2.5 2.5 0 0 0 4 21z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H19"/></svg></div>
+      <div class="setup-hi">أهلاً بيك</div>
+      <h1 class="setup-h">نبدأ نذاكر إزاي؟</h1>
+      <p class="setup-p">اكتب اسمك واختار شكل يعجبك. مفيش حساب ولا إيميل، وكل حاجة بتتحفظ على جهازك.</p>
+      <div class="label">اسمك</div>
+      <div class="field"><input id="setup-name" type="text" placeholder="اكتب اسمك" autocomplete="off" autocapitalize="words"></div>
+      <div class="labelrow"><span class="label">اختار شكل</span><span class="picked" id="setup-prev"></span></div>
+      <div class="setup-grid" id="setup-avs"></div>
+      <button class="setup-go" id="setup-go" data-setup-go="1">يلا نبدأ</button>
+      <div class="setup-note">تقدر تغيّر الاسم والشكل في أي وقت من الإعدادات.</div>
+    </div>
+  </section>
+
   <!-- ================= HOME ================= -->
   <section id="v-home">
     <div class="head">
+      <button class="avatar" id="av-btn" aria-label="الملف الشخصي"></button>
       <div class="who">
         <div class="hi" id="greet">مرحباً بك مجدداً</div>
         <h1>نخطط النهارده .. ونوصل بكره</h1>
@@ -251,24 +443,33 @@ h1,h2,h3,h4{margin:0;font-weight:700;letter-spacing:-.01em}
 
     <div class="hintcard" id="firstrun" hidden></div>
 
-    <div class="sec" style="margin-top:14px">
-      <div class="sec-head"><h2>المواد</h2><span class="hint" id="sub-hint"></span></div>
-      <div class="strip" id="strip"></div>
-    </div>
+    <div class="cols">
+      <div class="col">
+        <div class="sec" style="margin-top:14px">
+          <div class="sec-head"><h2>المواد</h2><span class="hint" id="sub-hint"></span></div>
+          <div class="strip" id="strip"></div>
+        </div>
 
-    <div class="sec" style="margin-top:6px">
-      <div class="panel" id="panel"></div>
-    </div>
+        <div class="sec" style="margin-top:6px">
+          <div class="panel" id="panel"></div>
+        </div>
+      </div>
 
-    <div class="sec">
-      <div class="sec-head"><h2>إنجاز اليوم</h2><span class="hint" id="ring-hint"></span></div>
-      <div class="ringcard" id="ringcard"></div>
-      <div class="tiles" id="tiles"></div>
-    </div>
+      <div class="col">
+        <div class="sec" style="margin-top:14px">
+          <div class="sec-head"><h2>إنجاز اليوم</h2><span class="hint" id="ring-hint"></span></div>
+          <div class="ringcard" id="ringcard" data-goto="stats"></div>
+          <div class="tiles" id="tiles"></div>
+        </div>
 
-    <div class="sec">
-      <div class="sec-head"><h2>التقويم</h2><span class="hint">اضغط على أي يوم تشوف مهامه</span></div>
-      <div class="cal" id="cal-home"></div>
+      </div>
+
+      <div class="col">
+        <div class="sec" style="margin-top:14px">
+          <div class="sec-head"><h2>التقويم</h2><button class="linkbtn" data-goto="cal">التقويم الكامل ›</button></div>
+          <div class="cal" id="cal-home"></div>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -281,7 +482,7 @@ h1,h2,h3,h4{margin:0;font-weight:700;letter-spacing:-.01em}
 
   <!-- ================= CALENDAR ================= -->
   <section id="v-cal" hidden>
-    <div class="head"><div class="who"><div class="hi">التقويم</div><h1>شهر بشهر</h1></div></div>
+    <div class="head"><div class="who"><div class="hi">التقويم</div><h1>شهر بشهر</h1><button class="backlink" data-goto="home">‹ الرئيسية</button></div></div>
     <div class="sec" style="margin-top:8px"><div class="cal" id="cal-full"></div></div>
     <div class="sec">
       <div class="sec-head"><h2 id="day-title">مهام اليوم</h2><span class="hint" id="day-count"></span></div>
@@ -291,7 +492,7 @@ h1,h2,h3,h4{margin:0;font-weight:700;letter-spacing:-.01em}
 
   <!-- ================= STATS ================= -->
   <section id="v-stats" hidden>
-    <div class="head"><div class="who"><div class="hi">الإحصائيات</div><h1>إنت ماشي إزاي</h1></div></div>
+    <div class="head"><div class="who"><div class="hi">الإحصائيات</div><h1>إنت ماشي إزاي</h1><button class="backlink" data-goto="home">‹ الرئيسية</button></div></div>
     <div class="sec" style="margin-top:8px"><div class="ringcard" id="ringcard2"></div></div>
     <div class="tiles" id="tiles2" style="margin-top:10px"></div>
     <div class="sec">
@@ -299,7 +500,32 @@ h1,h2,h3,h4{margin:0;font-weight:700;letter-spacing:-.01em}
       <div id="stat-list"></div>
     </div>
   </section>
+
+  <!-- ================= QUESTION BANK ================= -->
+  <section id="v-bank" hidden>
+    <div class="head"><div class="who"><div class="hi">بنك الأسئلة</div><h1>حل سؤال ورا سؤال</h1></div></div>
+    <div id="bank-body"></div>
+  </section>
+
+  <!-- ================= MISTAKES ================= -->
+  <section id="v-wrong" hidden>
+    <div class="head"><div class="who"><div class="hi">الأخطاء المسجلة</div><h1>راجع اللي غلطت فيه</h1></div></div>
+    <div id="wrong-body"></div>
+  </section>
+
+  <!-- ================= STARRED ================= -->
+  <section id="v-star" hidden>
+    <div class="head"><div class="who"><div class="hi">أسئلة مميزة</div><h1>الأسئلة اللي علّمتها</h1></div></div>
+    <div id="star-body"></div>
+  </section>
+
+  <!-- ================= QUIZ ================= -->
+  <section id="v-quiz" hidden>
+    <div id="quiz-body"></div>
+  </section>
 </div>
+
+<div class="qfoot" id="qfoot" hidden><div class="in" id="qfoot-in"></div></div>
 
 <nav class="tabs"><div class="inner">
   <button class="tab on" data-tab="home">
@@ -308,17 +534,21 @@ h1,h2,h3,h4{margin:0;font-weight:700;letter-spacing:-.01em}
   <button class="tab" data-tab="subjects">
     <span class="icwrap"><svg viewBox="0 0 24 24"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4H19v13.5H6.5A2.5 2.5 0 0 0 4 20z"/><path d="M4 17.5A2.5 2.5 0 0 1 6.5 15H19"/></svg></span>
     المواد</button>
-  <button class="tab" data-tab="cal">
-    <span class="icwrap"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M8 3.5v3M16 3.5v3M3.5 10h17"/></svg></span>
-    التقويم</button>
-  <button class="tab" data-tab="stats">
-    <span class="icwrap"><svg viewBox="0 0 24 24"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg></span>
-    الإحصائيات</button>
+  <button class="tab" data-tab="bank">
+    <span class="icwrap"><svg viewBox="0 0 24 24"><rect x="4" y="3.5" width="16" height="17" rx="3"/><path d="M8 8.5h8M8 12h8M8 15.5h4.5"/></svg></span>
+    الأسئلة</button>
+  <button class="tab" data-tab="wrong">
+    <span class="icwrap"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><path d="M9.3 9.3l5.4 5.4M14.7 9.3l-5.4 5.4"/></svg></span>
+    الأخطاء</button>
+  <button class="tab" data-tab="star">
+    <span class="icwrap"><svg viewBox="0 0 24 24"><path d="M12 3.6l2.5 5.1 5.6.8-4 3.9 1 5.6-5.1-2.7-5.1 2.7 1-5.6-4-3.9 5.6-.8z"/></svg></span>
+    المميزة</button>
 </div></nav>
 
 <div id="backdrop"></div>
 <div id="sheet"><div class="sheet-in" id="sheet-in"></div></div>
 <div class="toast" id="toast"></div>
+<script>window.QUESTION_BANK={"version":1,"questions":[]};</script>
 <script>
 (function(){
 "use strict";
@@ -358,7 +588,9 @@ var ICON_PATHS={
   calc:'<rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 7.5h7M8.5 12h1.5M13.5 12H15M8.5 16h1.5M13.5 16H15"/>',
   flame:'<path d="M12 3c3.2 3.6 5.5 6.2 5.5 9.4A5.5 5.5 0 0 1 12 18a5.5 5.5 0 0 1-5.5-5.6C6.5 9.2 8.8 6.6 12 3z"/><path d="M12 18c-1.5 0-2.6-1-2.6-2.5S10.5 12.6 12 11c1.5 1.6 2.6 3 2.6 4.5S13.5 18 12 18z"/>',
   star:'<path d="M12 3.6l2.5 5.1 5.6.8-4 3.9 1 5.6-5.1-2.7-5.1 2.7 1-5.6-4-3.9 5.6-.8z"/>',
-  pin:'<path d="M12 21s6-5.4 6-10.2A6 6 0 0 0 6 10.8C6 15.6 12 21 12 21z"/><circle cx="12" cy="10.5" r="2.2"/>'
+  pin:'<path d="M12 21s6-5.4 6-10.2A6 6 0 0 0 6 10.8C6 15.6 12 21 12 21z"/><circle cx="12" cy="10.5" r="2.2"/>',
+  check:'<path d="M5 12.6l4.6 4.6L19 7.2"/>',
+  list:'<rect x="4" y="3.5" width="16" height="17" rx="3"/><path d="M8 8.5h8M8 12h8M8 15.5h4.5"/>'
 };
 function iconSVG(name,size){
   var p=ICON_PATHS[name]||ICON_PATHS.book, s2=size||24;
@@ -368,11 +600,11 @@ function tint(hex,a){ var r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5
 
 /* ---------------- state ---------------- */
 var state = load();
-var view = { date: todayKey(), subject: null, month: {y:new Date().getFullYear(), m:new Date().getMonth()}, sel: todayKey(), tab:"home" };
+var view = { date: todayKey(), subject: null, month: {y:new Date().getFullYear(), m:new Date().getMonth()}, sel: todayKey(), tab:"home", wrongSub:null, starSub:null };
 
 function nativeStore(){ try{ return (typeof AndroidStore!=="undefined" && AndroidStore)?AndroidStore:null; }catch(e){ return null; } }
 function fresh(){
-  var s={v:2, subjects:[], selected:null};
+  var s={v:2, subjects:[], selected:null, quiz:{}, stars:{}, avatar:"", name:"", setupDone:false};
   SEED.forEach(function(x){ s.subjects.push({id:uid("s"),name:x.name,icon:x.icon,color:x.color,tasks:[]}); });
   s.selected=s.subjects[0].id;
   return s;
@@ -412,6 +644,10 @@ function load(){
     o.subjects=o.subjects||[];
     o.subjects.forEach(function(s){ s.tasks=s.tasks||[]; if(!s.color) s.color="#6C4CF1"; });
     if(!o.subjects.length) return fresh();
+    o.quiz=o.quiz||{}; o.stars=o.stars||{};
+    if(typeof o.avatar!=="string") o.avatar="";
+    if(typeof o.name!=="string") o.name="";
+    if(typeof o.setupDone!=="boolean") o.setupDone=!!o.name;
     var ids={}; o.subjects.forEach(function(s){ ids[s.id]=1; if(ICONS.indexOf(s.icon)<0) s.icon="book"; });
     if(!o.selected||!ids[o.selected]) o.selected=o.subjects[0].id;
     return o;
@@ -472,7 +708,10 @@ function toast(msg){
 /* ---------------- home ---------------- */
 function renderHome(){
   var h=new Date().getHours();
-  el("greet").textContent = h<12 ? "صباح الخير" : (h<18 ? "مساء الخير" : "مساء الخير");
+  el("greet").textContent = (h<12 ? "صباح الخير" : "مساء الخير") + (state.name ? "، "+state.name : "");
+  var ab=el("av-btn");
+  if(ab){ ab.innerHTML = state.avatar ? avatarSVG(state.avatar,42)
+      : '<span class="avinit">'+esc((state.name||"؟").trim().charAt(0))+'</span>'; }
   var d=parse(view.date), isToday=view.date===todayKey();
   el("d-main").textContent = isToday ? "النهارده" : fmtDay(view.date);
   el("d-sub").textContent = fmtDay(view.date)+" "+d.getFullYear();
@@ -570,6 +809,416 @@ function calHTML(y,m,selKey,scope){
   }).join("");
   return head+'<div class="cal-grid">'+wds+body+'</div>';
 }
+/* ---------------- cartoon avatars (drawn, no photos) ---------------- */
+function faceSVG(c){
+  var ink="#2A2233";
+  return '<ellipse cx="24" cy="21.4" rx="10.6" ry="11.6" fill="'+c.skin+'"/>'
+    + '<ellipse cx="20.4" cy="20.7" rx="1.9" ry="2.1" fill="'+ink+'"/><ellipse cx="27.6" cy="20.7" rx="1.9" ry="2.1" fill="'+ink+'"/>'
+    + '<circle cx="21.1" cy="20" r=".62" fill="#fff"/><circle cx="28.3" cy="20" r=".62" fill="#fff"/>'
+    + '<path d="M20.7 25.9c1.9 2 4.7 2 6.6 0" fill="none" stroke="'+ink+'" stroke-width="1.5" stroke-linecap="round"/>';
+}
+function hairShortSVG(c){
+  return '<path d="M13.2 20.6c0-7.6 4.6-12 10.8-12s10.8 4.4 10.8 12c0-2.6-4.4-4.7-10.8-4.7S13.2 18 13.2 20.6z" fill="'+c.hair+'"/>';
+}
+var AVATARS=[
+  {id:"a1",bg:"#EDE7FF",body:"#6C4CF1",skin:"#F3CBA9",hair:"#2A2233",draw:function(c){
+    return faceSVG(c)+hairShortSVG(c); }},
+  {id:"a2",bg:"#E6F3FF",body:"#2AA5F0",skin:"#E0AE84",hair:"#3A2A20",draw:function(c){
+    return faceSVG(c)+'<g fill="'+c.hair+'"><circle cx="16.4" cy="15.4" r="3.6"/><circle cx="21.4" cy="11.6" r="3.8"/>'
+      + '<circle cx="27" cy="11.6" r="3.8"/><circle cx="31.8" cy="15.4" r="3.6"/></g>'; }},
+  {id:"a3",bg:"#E4F7EE",body:"#22B573",skin:"#C98F63",hair:"#241C2B",draw:function(c){
+    return faceSVG(c)+hairShortSVG(c)
+      + '<g fill="none" stroke="#2A2233" stroke-width="1.5"><circle cx="20.3" cy="20.6" r="3.4"/><circle cx="27.7" cy="20.6" r="3.4"/><path d="M23.7 20.6h.6"/></g>'; }},
+  {id:"a4",bg:"#FDF1DE",body:"#F0A93C",skin:"#F7D9BE",hair:"#4A3226",draw:function(c){
+    return faceSVG(c)+'<path d="M12.8 17.6c0-6.4 5-10.2 11.2-10.2s11.2 3.8 11.2 10.2z" fill="#6C4CF1"/>'
+      + '<rect x="21.4" y="16" width="14.6" height="3.4" rx="1.7" fill="#5A3EDB"/>'; }},
+  {id:"a5",bg:"#F3EEFF",body:"#8B6CF6",skin:"#E8B891",hair:"#8B6CF6",draw:function(c){
+    return '<path d="M24 4.6c8 0 13.4 5.6 13.4 13.3 0 6-2.2 10.6-4.7 13.8-1 1.3-2.9 1.5-4.1.4l-1.6-1.4c-2.9 2-7.1 2-10 0l-1.6 1.4c-1.2 1.1-3.1.9-4.1-.4-2.5-3.2-4.7-7.8-4.7-13.8C10.6 10.2 16 4.6 24 4.6z" fill="#8B6CF6"/>'
+      + faceSVG(c)
+      + '<path d="M24 6.2c-4.6 0-8 3.4-8 8.4 0 1.6.3 3 .8 4.2 1.4-2.2 4-3.6 7.2-3.6s5.8 1.4 7.2 3.6c.5-1.2.8-2.6.8-4.2 0-5-3.4-8.4-8-8.4z" fill="#7C5CF0" opacity=".55"/>'; }},
+  {id:"a6",bg:"#FFF0F2",body:"#EF5B6B",skin:"#D9A177",hair:"#2A2233",draw:function(c){
+    return faceSVG(c)+hairShortSVG(c)
+      + '<path d="M16 23.4c0 6 3.6 9.3 8 9.3s8-3.3 8-9.3c0 4-3.5 5.5-8 5.5s-8-1.5-8-5.5z" fill="#3A2A20"/>'; }},
+  {id:"a7",bg:"#E6F7F5",body:"#00B3A4",skin:"#F3CBA9",hair:"#3A2A20",draw:function(c){
+    return '<path d="M12.4 19.2c0-7.5 5-11.8 11.6-11.8s11.6 4.3 11.6 11.8v9.4c0 2-1.6 3.6-3.6 3.6h-1.3c1-1.7 1.6-3.7 1.6-5.9 0-5.6-3.4-9.4-8.3-9.4s-8.3 3.8-8.3 9.4c0 2.2.6 4.2 1.6 5.9h-1.3c-2 0-3.6-1.6-3.6-3.6z" fill="'+c.hair+'"/>'
+      + faceSVG(c); }},
+  {id:"a8",bg:"#EEF0FF",body:"#6C4CF1",skin:"#E8B891",hair:"#2A2233",draw:function(c){
+    return faceSVG(c)
+      + '<path d="M12.8 22v-2.6C12.8 12.6 17.8 8 24 8s11.2 4.6 11.2 11.4V22" fill="none" stroke="#6C4CF1" stroke-width="2.6" stroke-linecap="round"/>'
+      + '<rect x="9.4" y="20.2" width="5.4" height="8.8" rx="2.6" fill="#6C4CF1"/>'
+      + '<rect x="33.2" y="20.2" width="5.4" height="8.8" rx="2.6" fill="#6C4CF1"/>'; }}
+];
+function avatarById(id){ for(var i=0;i<AVATARS.length;i++){ if(AVATARS[i].id===id) return AVATARS[i]; } return null; }
+function avatarSVG(id,size){
+  var a=avatarById(id), s=size||48;
+  if(!a) return '';
+  var c={hair:a.hair,skin:a.skin};
+  return '<svg viewBox="0 0 48 48" width="'+s+'" height="'+s+'" aria-hidden="true">'
+    + '<circle cx="24" cy="24" r="24" fill="'+a.bg+'"/>'
+    + '<path d="M7.4 48c1.4-8.6 8.2-13.4 16.6-13.4S39.2 39.4 40.6 48z" fill="'+a.body+'"/>'
+    + a.draw(c)
+    + '</svg>';
+}
+/* ---------------- question bank + quiz ---------------- */
+var APP_VERSION="1.2";
+var BANK={version:1,questions:[]};
+var quiz=null, quizReturn="bank";
+
+function normName(s){ return String(s==null?"":s).replace(/[\s\u0640\u200e\u200f]+/g," ").trim(); }
+function countLabel(n){
+  if(!n) return "مفيش";
+  if(n===1) return "سؤال واحد";
+  if(n===2) return "سؤالين";
+  return n<=10 ? n+" أسئلة" : n+" سؤال";
+}
+function loadBank(){
+  var raw="", ns=nativeStore(), o=null;
+  if(ns && ns.loadBank){ try{ raw=ns.loadBank()||""; }catch(e){ raw=""; } }
+  if(raw){ try{ o=JSON.parse(raw); }catch(e){ o=null; } }
+  if(!o){ try{ if(typeof QUESTION_BANK!=="undefined" && QUESTION_BANK) o=QUESTION_BANK; }catch(e){} }
+  if(!o || !o.questions || typeof o.questions.length!=="number") o={version:1,questions:[]};
+  BANK={version:o.version||1,questions:o.questions.filter(function(q){
+    return q && q.id && q.text && q.choices && q.choices.length>=2
+      && typeof q.correct==="number" && q.correct>=0 && q.correct<q.choices.length;
+  })};
+}
+function bankAll(){ return BANK.questions; }
+function qById(id){ var a=bankAll(); for(var i=0;i<a.length;i++){ if(a[i].id===id) return a[i]; } return null; }
+function qsForName(name){
+  var n=normName(name);
+  return bankAll().filter(function(q){ return normName(q.subject)===n; });
+}
+function recOf(id){ return (state.quiz||{})[id]||null; }
+function isStarred(id){ return !!(state.stars||{})[id]; }
+function listWrong(name){ return qsForName(name).filter(function(q){ var r=recOf(q.id); return r&&r.s==="wrong"; }); }
+function listSkipped(name){ return qsForName(name).filter(function(q){ var r=recOf(q.id); return r&&r.s==="skipped"; }); }
+function listStarred(name){ return qsForName(name).filter(function(q){ return isStarred(q.id); }); }
+function allWrong(){ return bankAll().filter(function(q){ var r=recOf(q.id); return r&&r.s==="wrong"; }); }
+function allSkipped(){ return bankAll().filter(function(q){ var r=recOf(q.id); return r&&r.s==="skipped"; }); }
+function allStarred(){ return bankAll().filter(function(q){ return isStarred(q.id); }); }
+function subjectByName(name){
+  var n=normName(name);
+  for(var i=0;i<state.subjects.length;i++){ if(normName(state.subjects[i].name)===n) return state.subjects[i]; }
+  return null;
+}
+
+/* ---------------- shared bits ---------------- */
+function noteCard(icon,title,body){
+  return '<div class="note"><div class="note-ic">'+iconSVG(icon,20)+'</div>'
+    + '<b>'+esc(title)+'</b><p>'+esc(body)+'</p></div>';
+}
+function squaresHTML(mode){
+  return '<div class="grid6">'+state.subjects.map(function(s){
+    var cnt=0, sel=false;
+    if(mode==="wrong"){ cnt=listWrong(s.name).length+listSkipped(s.name).length; sel=view.wrongSub===s.name; }
+    else if(mode==="star"){ cnt=listStarred(s.name).length; sel=view.starSub===s.name; }
+    else { cnt=qsForName(s.name).length; }
+    return '<button class="sq'+(sel?" on":"")+'" data-sq="'+mode+'" data-sq-name="'+esc(s.name)+'">'
+      + '<span class="ic" style="color:'+s.color+'">'+iconSVG(s.icon,19)+'</span>'
+      + '<span class="nm">'+esc(s.name)+'</span>'
+      + '<span class="cnt'+(cnt?" hot":"")+'">'+countLabel(cnt)+'</span>'
+      + '</button>';
+  }).join("")+'</div>';
+}
+function qRowHTML(q,kind){
+  var badge = kind==="skip" ? '<span class="bdg sk">متخطى</span>'
+            : (kind==="wrong" ? '<span class="bdg no">غلط</span>' : '');
+  var starBtn = kind==="star"
+    ? '<button class="starbtn on" data-star="'+q.id+'" aria-label="شيل من المميزة">'+iconSVG("star",16)+'</button>'
+    : '';
+  return '<div class="qrow">'+starBtn
+    + '<button class="q" data-resolve="'+q.id+'">'
+    +   '<span class="t" dir="auto">'+esc(q.text)+'</span>'
+    +   '<span class="m">'+(q.section?'<span>'+esc(q.section)+'</span>':'')+badge+'</span>'
+    + '</button>'
+    + '<button class="redo" data-resolve="'+q.id+'">'+iconSVG("pen",13)+'<span>حل مرة أخرى</span></button>'
+    + '</div>';
+}
+
+/* ---------------- bank screen ---------------- */
+function renderBank(){
+  var total=bankAll().length, html="";
+  if(!total){
+    html += noteCard("list","البنك لسه فاضي",
+      "مكان الأسئلة جاهز، بس لسه مفيش أسئلة متحطة فيه. أول ما تتحط هتلاقيها هنا مقسمة على المواد، وتحلها سؤال ورا سؤال.");
+  }
+  html += '<div class="sec" style="margin-top:'+(total?10:18)+'px">'
+    + '<div class="sec-head"><h2>المواد</h2><span class="hint">'+(total?countLabel(total):"")+'</span></div>'
+    + squaresHTML("bank")+'</div>';
+  el("bank-body").innerHTML=html;
+}
+
+/* ---------------- mistakes screen ---------------- */
+function renderWrong(){
+  var w=allWrong().length, sk=allSkipped().length, html="";
+  if(!w && !sk){
+    html += noteCard("check","مفيش أخطاء مسجلة",
+      "لما تحل سؤال وتغلط، السؤال بيتسجل هنا مع الإجابة الصح، وتقدر تحله تاني في أي وقت.");
+  }
+  html += '<div class="sec" style="margin-top:'+(w+sk?10:18)+'px">'
+    + '<div class="sec-head"><h2>المواد</h2><span class="hint">'+((w+sk)?countLabel(w+sk):"")+'</span></div>'
+    + squaresHTML("wrong")+'</div>';
+  if(view.wrongSub){
+    var s=subjectByName(view.wrongSub), wl=listWrong(view.wrongSub), sl=listSkipped(view.wrongSub);
+    if(s){
+      var hint = (wl.length?countLabel(wl.length)+" غلط":"") + (sl.length?(wl.length?" · ":"")+sl.length+" متخطى":"");
+      html += '<div class="sec"><div class="sec-head"><h2>'+esc(s.name)+'</h2><span class="hint">'+hint+'</span></div>';
+      html += wl.length ? wl.map(function(q){ return qRowHTML(q,"wrong"); }).join("")
+                        : '<div class="empty">مفيش أخطاء في المادة دي.</div>';
+      if(sl.length){
+        html += '<div class="grouph"><span>متخطاة</span><span class="ln"></span><span>'+countLabel(sl.length)+'</span></div>'
+          + sl.map(function(q){ return qRowHTML(q,"skip"); }).join("");
+      }
+      html += '</div>';
+    }
+  }
+  el("wrong-body").innerHTML=html;
+}
+
+/* ---------------- starred screen ---------------- */
+function renderStar(){
+  var n=allStarred().length, html="";
+  if(!n){
+    html += noteCard("star","مفيش أسئلة مميزة",
+      "علّم أي سؤال بالنجمة وهو في السؤال، وهتلاقيه هنا ترجع له في أي وقت.");
+  }
+  html += '<div class="sec" style="margin-top:'+(n?10:18)+'px">'
+    + '<div class="sec-head"><h2>المواد</h2><span class="hint">'+(n?countLabel(n):"")+'</span></div>'
+    + squaresHTML("star")+'</div>';
+  if(view.starSub){
+    var s=subjectByName(view.starSub), sl=listStarred(view.starSub);
+    if(s){
+      html += '<div class="sec"><div class="sec-head"><h2>'+esc(s.name)+'</h2><span class="hint">'+countLabel(sl.length)+'</span></div>'
+        + (sl.length ? sl.map(function(q){ return qRowHTML(q,"star"); }).join("")
+                     : '<div class="empty">مفيش أسئلة مميزة في المادة دي.</div>')
+        + '</div>';
+    }
+  }
+  el("star-body").innerHTML=html;
+}
+
+/* ---------------- quiz session ---------------- */
+function startQuiz(ids, subject, from){
+  ids=(ids||[]).filter(function(id){ return !!qById(id); });
+  if(!ids.length){ toast("مفيش أسئلة لسه"); return; }
+  quiz={ids:ids, i:0, subject:subject||"", from:from||"bank", picked:null, revealed:false,
+        result:{right:0,wrong:0,skip:0}, done:false};
+  quizReturn=(from==="wrong")?"wrong":(from==="star")?"star":"bank";
+  setView("quiz");
+  renderQuiz();
+}
+function renderQuiz(){
+  if(!quiz) return;
+  if(quiz.done) return renderQuizDone();
+  var q=qById(quiz.ids[quiz.i]);
+  if(!q){ quiz.done=true; return renderQuizDone(); }
+  var total=quiz.ids.length, n=quiz.i+1, starred=isStarred(q.id);
+  var opts=q.choices.map(function(c,i){
+    var cls="opt";
+    if(quiz.revealed){
+      if(i===q.correct) cls+=" right";
+      else if(i===quiz.picked) cls+=" wrongpick";
+    } else if(i===quiz.picked){ cls+=" on"; }
+    return '<button class="'+cls+'" data-opt="'+i+'">'
+      + '<span class="rd">✓</span><span class="tx" dir="auto">'+esc(c)+'</span></button>';
+  }).join("");
+  el("quiz-body").innerHTML =
+      '<div class="qtop">'
+    +   '<button class="qback" data-quiz-exit="1" aria-label="رجوع"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>'
+    +   '<div class="mid"><b>'+esc(quiz.subject||"سؤال")+'</b><span>السؤال <span dir="ltr">'+n+'/'+total+'</span></span></div>'
+    +   '<button class="qstar'+(starred?" on":"")+'" data-star="'+q.id+'" aria-label="أسئلة مميزة">'+iconSVG("star",19)+'</button>'
+    + '</div>'
+    + '<div class="qprog"><i style="width:'+Math.round(n*100/total)+'%"></i></div>'
+    + '<div class="qcard">'
+    +   (q.section?'<span class="tag">'+esc(q.section)+'</span>':'')
+    +   '<div class="qt" dir="auto">'+esc(q.text)+'</div>'
+    +   '<div class="opts">'+opts+'</div>'
+    +   (quiz.revealed?feedbackHTML(q):'')
+    + '</div>';
+  if(!quiz.revealed){
+    el("qfoot-in").innerHTML =
+        '<button class="next'+(quiz.picked===null?" off":"")+'" data-submit="1">التالي</button>'
+      + '<button class="skipbtn" data-skip="1">تخطي السؤال'
+      +   '<svg viewBox="0 0 24 24"><path d="M6 5.5l6.5 6.5L6 18.5"/><path d="M12.5 5.5L19 12l-6.5 6.5"/></svg></button>';
+  } else {
+    el("qfoot-in").innerHTML = '<button class="next" data-advance="1">'
+      + (quiz.i+1>=total ? "شوف النتيجة" : "السؤال اللي بعده") + '</button>';
+  }
+  el("qfoot").hidden=false;
+}
+function feedbackHTML(q){
+  var ok=quiz.picked===q.correct;
+  return '<div class="fb '+(ok?"ok":"no")+'">'
+    + '<div class="fb-h">'+(ok?"إجابة صح":'الإجابة الصح')+'</div>'
+    + (ok?'':'<div class="fb-a" dir="auto">'+esc(q.choices[q.correct])+'</div>')
+    + (q.why?'<p dir="auto">'+esc(q.why)+'</p>':'')
+    + '</div>';
+}
+function renderQuizDone(){
+  el("qfoot").hidden=true;
+  var r=quiz.result, total=quiz.ids.length;
+  el("quiz-body").innerHTML =
+      '<div class="head"><div class="who"><div class="hi">خلصت</div><h1>نتيجة الجلسة</h1></div></div>'
+    + '<div class="qcard" style="text-align:center">'
+    +   '<div class="doneic">'+iconSVG("check",26)+'</div>'
+    +   '<h3 style="font-size:17px;margin-top:10px">خلّصت '+total+' سؤال</h3>'
+    +   '<div class="tiles" style="margin-top:14px">'
+    +     '<div class="tile"><b style="color:var(--green)">'+r.right+'</b><span>صح</span></div>'
+    +     '<div class="tile"><b style="color:#E0505F">'+r.wrong+'</b><span>غلط</span></div>'
+    +     '<div class="tile"><b>'+r.skip+'</b><span>متخطى</span></div>'
+    +   '</div>'
+    +   '<div class="btns"><button class="btn" data-quiz-exit="1">رجوع</button>'
+    +     (r.wrong?'<button class="btn primary" data-goto="wrong">راجع أخطائي</button>':'')
+    +   '</div>'
+    + '</div>';
+}
+function submitAnswer(){
+  var q=qById(quiz.ids[quiz.i]); if(!q) return;
+  if(quiz.picked===null){ toast("اختار إجابة الأول، أو تخطى السؤال"); return; }
+  var ok=quiz.picked===q.correct, prev=recOf(q.id)||{};
+  state.quiz=state.quiz||{};
+  state.quiz[q.id]={s:ok?"correct":"wrong", at:todayKey(), n:(prev.n||0)+1};
+  if(ok) quiz.result.right++; else quiz.result.wrong++;
+  quiz.revealed=true;
+  save(); renderQuiz(); renderWrong(); renderStar();
+}
+function skipQuestion(){
+  var q=qById(quiz.ids[quiz.i]); if(!q) return;
+  var prev=recOf(q.id)||{};
+  state.quiz=state.quiz||{};
+  if(prev.s!=="wrong"){ state.quiz[q.id]={s:"skipped", at:todayKey(), n:(prev.n||0)+1}; }
+  quiz.result.skip++;
+  save(); advanceQuiz();
+}
+function advanceQuiz(){
+  quiz.picked=null; quiz.revealed=false;
+  if(quiz.i+1>=quiz.ids.length) quiz.done=true; else quiz.i++;
+  renderQuiz(); renderWrong(); renderStar();
+  window.scrollTo(0,0);
+}
+function exitQuiz(){
+  quiz=null;
+  setView(quizReturn);
+}
+
+/* ---------------- first run ---------------- */
+var setupPick="";
+function setupInitial(){
+  var n=el("setup-name"); var v=n?String(n.value||"").trim():"";
+  return v? v.charAt(0) : (state.name?String(state.name).charAt(0):"؟");
+}
+function setupPreview(){
+  var p=el("setup-prev"); if(!p) return;
+  p.innerHTML = setupPick ? avatarSVG(setupPick,30) : '';
+}
+function renderSetup(){
+  setupPick=state.avatar||"";
+  var g=el("setup-avs");
+  if(g){ g.innerHTML = AVATARS.map(function(a){
+    return '<button class="sav'+(setupPick===a.id?" on":"")+'" data-setup-avatar="'+a.id+'" aria-label="شكل">'+avatarSVG(a.id,58)+'</button>';
+  }).join(""); }
+  var n=el("setup-name"); if(n && !n.value) n.value=state.name||"";
+  setupPreview();
+}
+function finishSetup(){
+  var n=el("setup-name");
+  var nm=n?String(n.value||"").trim():"";
+  if(!nm){ if(n) n.focus(); toast("اكتب اسمك الأول"); return; }
+  state.name=nm; state.avatar=setupPick||"";
+  state.setupDone=true;
+  save(); setView("home"); toast("أهلاً يا "+nm);
+}
+
+/* ---------------- view switching ---------------- */
+function setView(name){
+  view.tab=name;
+  ["setup","home","subjects","cal","stats","bank","wrong","star","quiz"].forEach(function(n){
+    var e=el("v-"+n); if(e) e.hidden=(n!==name);
+  });
+  document.body.classList.toggle("quizmode",name==="quiz");
+  document.body.classList.toggle("setupmode",name==="setup");
+  if(name!=="quiz") el("qfoot").hidden=true;
+  [].forEach.call(document.querySelectorAll(".tab"),function(b){
+    b.classList.toggle("on", b.getAttribute("data-tab")===name);
+  });
+  if(name==="bank") renderBank();
+  if(name==="wrong") renderWrong();
+  if(name==="star") renderStar();
+  if(name==="home") renderHome();
+  if(name==="setup") renderSetup();
+  window.scrollTo(0,0);
+}
+
+/* ---------------- quiz events ---------------- */
+document.addEventListener("click",function(ev){
+  var t=ev.target;
+
+  var sav=t.closest("[data-setup-avatar]");
+  if(sav){
+    setupPick=sav.getAttribute("data-setup-avatar")||"";
+    [].forEach.call(el("setup-avs").children,function(c){ c.classList.toggle("on",c===sav); });
+    setupPreview();
+    return;
+  }
+  if(t.closest("[data-setup-go]")){ finishSetup(); return; }
+
+  var sq=t.closest("[data-sq]");
+  if(sq){
+    var mode=sq.getAttribute("data-sq"), name=sq.getAttribute("data-sq-name");
+    if(mode==="bank"){
+      var ids=qsForName(name).map(function(q){ return q.id; });
+      if(!ids.length){ toast("مفيش أسئلة في "+name+" لسه"); return; }
+      startQuiz(ids,name,"bank");
+      return;
+    }
+    if(mode==="wrong"){
+      var n1=listWrong(name).length+listSkipped(name).length;
+      if(!n1){ toast("مفيش أخطاء في "+name+" لسه"); return; }
+      view.wrongSub=(view.wrongSub===name?null:name); renderWrong(); return;
+    }
+    var n2=listStarred(name).length;
+    if(!n2){ toast("مفيش أسئلة مميزة في "+name+" لسه"); return; }
+    view.starSub=(view.starSub===name?null:name); renderStar(); return;
+  }
+
+  var opt=t.closest("[data-opt]");
+  if(opt && quiz && !quiz.revealed){
+    quiz.picked=parseInt(opt.getAttribute("data-opt"),10);
+    renderQuiz();
+    return;
+  }
+  if(t.closest("[data-submit]") && quiz){ submitAnswer(); return; }
+  if(t.closest("[data-skip]") && quiz){ skipQuestion(); return; }
+  if(t.closest("[data-advance]") && quiz){ advanceQuiz(); return; }
+  if(t.closest("[data-quiz-exit]")){ exitQuiz(); return; }
+
+  var res=t.closest("[data-resolve]");
+  if(res){
+    var id=res.getAttribute("data-resolve"), q=qById(id);
+    if(!q){ toast("السؤال مش موجود"); return; }
+    startQuiz([id], q.subject||"", view.tab==="wrong"?"wrong":"star");
+    return;
+  }
+
+  var star=t.closest("[data-star]");
+  if(star){
+    var sid=star.getAttribute("data-star");
+    state.stars=state.stars||{};
+    if(state.stars[sid]){ delete state.stars[sid]; toast("اتشال من المميزة"); }
+    else { state.stars[sid]=1; toast("اتضاف للمميزة"); }
+    save();
+    if(quiz && !quiz.done) renderQuiz();
+    renderStar(); renderWrong();
+    return;
+  }
+});
+
+document.addEventListener("input",function(ev){
+  if(ev.target && ev.target.id==="setup-name") setupPreview();
+});
+document.addEventListener("keydown",function(ev){
+  if(ev.key==="Enter" && ev.target && ev.target.id==="setup-name"){ ev.preventDefault(); finishSetup(); }
+});
 
 /* ---------------- subjects screen ---------------- */
 var openSubs={};
@@ -746,13 +1395,41 @@ function openAllTasks(sid){
   el("a-close").addEventListener("click",closeSheet);
 }
 
+function avStripHTML(){
+  var cur=state.avatar||"";
+  var items=AVATARS.map(function(a){
+    return '<button class="av'+(cur===a.id?" on":"")+'" data-avatar="'+a.id+'">'+avatarSVG(a.id,44)+'</button>';
+  }).join("");
+  items += '<button class="av none'+(cur?"":" on")+'" data-avatar="">'
+    + '<svg viewBox="0 0 48 48" width="44" height="44"><circle cx="24" cy="24" r="23" fill="#fff" stroke="#E0D8F8" stroke-width="1.6" stroke-dasharray="4 4"/>'
+    + '<path d="M15 33L33 15" stroke="#A6A1BC" stroke-width="1.6" stroke-linecap="round"/></svg></button>';
+  return items;
+}
 function openSettings(){
   openSheet('<div class="sh-head"><h3>الإعدادات</h3></div>'
+    + '<div class="avhead"><div class="avprev" id="av-prev">'+(state.avatar?avatarSVG(state.avatar,58):'<span class="avempty">'+esc((state.name||"؟").charAt(0))+'</span>')+'</div>'
+    +   '<div class="avtxt"><b>الشكل</b><span>اختار الشكل اللي يعجبك، أو سيبها فاضية.</span></div></div>'
+    + '<div class="avstrip" id="av-strip">'+avStripHTML()+'</div>'
+    + '<div class="label">الاسم</div>'
+    + '<div class="field"><input id="set-name" type="text" value="'+esc(state.name||"")+'" placeholder="اكتب اسمك"></div>'
     + '<div class="dlist">'
-    + '<div class="ditem"><span class="nm">النسخة</span><span class="subline">1.0</span></div>'
+    + '<div class="ditem"><span class="nm">النسخة</span><span class="subline">'+APP_VERSION+'</span></div>'
     + '<div class="ditem"><span class="nm">التطبيق شغال من غير نت، وكل حاجة محفوظة على الجهاز.</span></div>'
     + '</div>'
     + '<div class="btns"><button class="btn" id="x-close">تمام</button><button class="btn danger" id="x-reset">امسح كل البيانات</button></div>');
+  el("av-strip").addEventListener("click",function(ev){
+    var b=ev.target.closest("[data-avatar]"); if(!b) return;
+    state.avatar=b.getAttribute("data-avatar")||"";
+    save();
+    el("av-prev").innerHTML = state.avatar?avatarSVG(state.avatar,58):'<span class="avempty">'+esc((state.name||"؟").charAt(0))+'</span>';
+    [].forEach.call(this.children,function(c){ c.classList.toggle("on",c===b); });
+    renderHome();
+  });
+  el("set-name").addEventListener("change",function(){
+    var v=String(this.value||"").trim();
+    if(!v){ this.value=state.name||""; return; }
+    state.name=v; save(); renderHome(); toast("تم تغيير الاسم");
+  });
   el("x-close").addEventListener("click",closeSheet);
   el("x-reset").addEventListener("click",function(){
     state=fresh(); view.date=todayKey(); view.sel=todayKey(); view.subject=null;
@@ -761,24 +1438,17 @@ function openSettings(){
 }
 
 /* ---------------- render all ---------------- */
-function renderAll(){ renderHome(); renderSubjects(); renderCalView(); renderStats(); }
+function renderAll(){ renderHome(); renderSubjects(); renderCalView(); renderStats(); renderBank(); renderWrong(); renderStar(); }
 
 /* ---------------- events ---------------- */
 document.addEventListener("click",function(ev){
   var t=ev.target;
 
   var tab=t.closest("[data-tab]");
-  if(tab){
-    var name=tab.getAttribute("data-tab");
-    view.tab=name;
-    [].forEach.call(document.querySelectorAll(".tab"),function(b){ b.classList.toggle("on",b===tab); });
-    el("v-home").hidden=name!=="home";
-    el("v-subjects").hidden=name!=="subjects";
-    el("v-cal").hidden=name!=="cal";
-    el("v-stats").hidden=name!=="stats";
-    window.scrollTo(0,0);
-    return;
-  }
+  if(tab){ setView(tab.getAttribute("data-tab")); return; }
+
+  var go=t.closest("[data-goto]");
+  if(go){ setView(go.getAttribute("data-goto")); return; }
 
   var pick=t.closest("[data-pick]");
   if(pick){ state.selected=pick.getAttribute("data-pick"); save(); renderHome(); return; }
@@ -862,7 +1532,9 @@ el("d-next").addEventListener("click",function(){
 });
 
 /* ---------------- boot ---------------- */
+loadBank();
 renderAll();
+if(!state.setupDone) setView("setup");
 save();
 })();
 </script>

@@ -34,6 +34,7 @@ public class MainActivity extends Activity {
 
     public static final String APP_URL = "https://appassets.androidplatform.net/assets/app/index.html";
     private static final String STORE_FILE = "planner.json";
+    private static final String BANK_FILE = "questions.json";
 
     private WebView webView;
 
@@ -93,6 +94,33 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public String load() {
             File f = file();
+            if (!f.exists()) return "";
+            FileInputStream in = null;
+            try {
+                in = new FileInputStream(f);
+                ByteArrayOutputStream out = new ByteArrayOutputStream();
+                byte[] buf = new byte[8192];
+                int n;
+                while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                return new String(out.toByteArray(), "UTF-8");
+            } catch (IOException e) {
+                return "";
+            } finally {
+                if (in != null) { try { in.close(); } catch (IOException ignored) {} }
+            }
+        }
+
+        /**
+         * Optional question bank.
+         *
+         * Nothing ships with questions: the page's built-in bank is empty, so a fresh install has
+         * nothing to solve. A questions file dropped into the app's private files directory (used
+         * by the instrumented test, and the way a bank can be updated without a new build) takes
+         * over when it is there.
+         */
+        @JavascriptInterface
+        public String loadBank() {
+            File f = new File(getFilesDir(), BANK_FILE);
             if (!f.exists()) return "";
             FileInputStream in = null;
             try {

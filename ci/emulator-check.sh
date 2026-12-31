@@ -30,7 +30,12 @@ adb shell am instrument -w \
   -e class 'com.hazem7deu.studyplanner.PlannerTest#plansATask' \
   com.hazem7deu.studyplanner.test/androidx.test.runner.AndroidJUnitRunner
 
-echo "=== kill the app, then run 2: read it back in a new process"
+echo "=== run 2: the question screens are honest about an empty bank"
+adb shell am instrument -w \
+  -e class 'com.hazem7deu.studyplanner.PlannerTest#questionScreensStartEmpty' \
+  com.hazem7deu.studyplanner.test/androidx.test.runner.AndroidJUnitRunner
+
+echo "=== kill the app, then run 3: read it back in a new process"
 adb shell am force-stop com.hazem7deu.studyplanner
 sleep 2
 adb shell am instrument -w \
@@ -38,7 +43,7 @@ adb shell am instrument -w \
   com.hazem7deu.studyplanner.test/androidx.test.runner.AndroidJUnitRunner
 
 mkdir -p screenshots
-for f in app-01-home app-02-task-sheet app-03-planned app-04-after-restart; do
+for f in app-01-home app-02-task-sheet app-03-planned app-04-after-restart app-05-bank app-06-wrong; do
   adb exec-out run-as com.hazem7deu.studyplanner cat "files/$f.png" > "screenshots/$f.png" 2>/dev/null || true
 done
 

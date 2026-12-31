@@ -33,6 +33,7 @@ import java.util.concurrent.atomic.AtomicReference;
 public class PlannerTest {
 
     private static final String TEXT = "persist-check-2026-12-31";
+    private static final String NAME = "حازم";
 
     private static String eval(WebView webView, String js) throws Exception {
         final CountDownLatch latch = new CountDownLatch(1);
@@ -72,6 +73,25 @@ public class PlannerTest {
         return eval(webView, "document.querySelector('#panel').innerText").contains(TEXT);
     }
 
+    /**
+     * A fresh install opens on the first-run screen: a name and a cartoon avatar, nothing else.
+     * Fill it in the way he would, then the app is on the home screen.
+     */
+    private static void completeSetupIfNeeded(WebView webView) throws Exception {
+        String onSetup = stripQuotes(eval(webView, "String(!document.getElementById('v-setup').hidden)"));
+        if (!"true".equals(onSetup)) return;
+        eval(webView, "(function(){var i=document.getElementById('setup-name');i.value='" + NAME + "';"
+                + "i.dispatchEvent(new Event('input',{bubbles:true}));"
+                + "document.querySelectorAll('[data-setup-avatar]')[0].click();return 1;})()");
+        SystemClock.sleep(300);
+        eval(webView, "(function(){document.getElementById('setup-go').click();return 1;})()");
+        SystemClock.sleep(600);
+        assertEquals("the first-run screen closed after confirming", "false",
+                stripQuotes(eval(webView, "String(!document.getElementById('v-setup').hidden)")));
+        assertEquals("the name is kept", NAME,
+                stripQuotes(eval(webView, "(JSON.parse(localStorage.getItem('studyplanner.v2')).name)||''")));
+    }
+
     private static WebView launchAndWaitForPage(ActivityScenario<MainActivity> scenario) throws Exception {
         final AtomicReference<MainActivity> ref = new AtomicReference<MainActivity>();
         scenario.onActivity(activity -> ref.set(activity));
@@ -79,6 +99,16 @@ public class PlannerTest {
         assertNotNull(activity);
         WebView webView = activity.getWebView();
         assertNotNull(webView);
+
+        // wait for the page itself (five nav buttons), then finish the first-run screen if it is up
+        int tabs = -1;
+        for (int i = 0; i < 60 && tabs < 5; i++) {
+            SystemClock.sleep(500);
+            tabs = evalInt(webView, "document.querySelectorAll('.tab').length");
+        }
+        assertEquals("the app rendered", 5, tabs);
+        SystemClock.sleep(600);
+        completeSetupIfNeeded(webView);
 
         int cards = -1;
         for (int i = 0; i < 60 && cards < 6; i++) {
@@ -141,6 +171,42 @@ public class PlannerTest {
                 .getTargetContext().getFilesDir(), "planner.json");
         assertTrue("native store written", store.exists() && store.length() > 100);
         screenshot("app-03-planned");
+
+        scenario.close();
+    }
+
+    @Test
+    public void questionScreensStartEmpty() throws Exception {
+        ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class);
+        WebView webView = launchAndWaitForPage(scenario);
+
+        // nothing ships with questions: each of the three screens says so instead of showing a blank
+        eval(webView, "(function(){document.querySelector('[data-tab=bank]').click();return 1;})()");
+        SystemClock.sleep(500);
+        String bank = eval(webView, "document.getElementById('bank-body').innerText");
+        assertTrue("bank screen explains it is empty, got: " + bank, bank.contains("البنك لسه فاضي"));
+        assertEquals("six subject squares on the bank screen", 6,
+                evalInt(webView, "document.querySelectorAll('#bank-body [data-sq]').length"));
+        screenshot("app-05-bank");
+
+        eval(webView, "(function(){document.querySelector('[data-tab=wrong]').click();return 1;})()");
+        SystemClock.sleep(500);
+        String wrong = eval(webView, "document.getElementById('wrong-body').innerText");
+        assertTrue("mistakes screen says nothing is recorded, got: " + wrong, wrong.contains("مفيش أخطاء مسجلة"));
+        assertEquals("six subject squares on the mistakes screen", 6,
+                evalInt(webView, "document.querySelectorAll('#wrong-body [data-sq]').length"));
+        screenshot("app-06-wrong");
+
+        eval(webView, "(function(){document.querySelector('[data-tab=star]').click();return 1;})()");
+        SystemClock.sleep(500);
+        String star = eval(webView, "document.getElementById('star-body').innerText");
+        assertTrue("starred screen says nothing is starred, got: " + star, star.contains("مفيش أسئلة مميزة"));
+
+        // the quiz page needs questions, so with an empty bank a subject square refuses politely
+        eval(webView, "(function(){document.querySelectorAll('#bank-body [data-sq]')[0].click();return 1;})()");
+        SystemClock.sleep(400);
+        assertEquals("no quiz started without questions", "true",
+                stripQuotes(eval(webView, "String(document.getElementById('v-quiz').hidden)")));
 
         scenario.close();
     }

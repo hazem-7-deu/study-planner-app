@@ -1957,6 +1957,12 @@ function setDone(t,k,v){
   } else { t.done=!!v; t.doneAt=v?k:""; }
 }
 function weekEnd(k){ var d=parse(k); d.setDate(d.getDate()+6); return key(d); }
+function refDay(t){
+  if(!t) return todayKey();
+  if(t.repeat!=="week") return t.date;
+  var f=t.from||t.date, tk=todayKey();
+  return (tk>=f && tk<=weekEnd(f)) ? tk : f;
+}
 function tasksOn(s,k){ return (s.tasks||[]).filter(function(t){ if(!t) return false; if(t.repeat!=="week") return t.date===k; var f=t.from||t.date; return k>=f && k<=weekEnd(f); }); }
 function doneCount(s){ return (s.tasks||[]).filter(function(t){return t && (t.done || (t.doneDays && Object.keys(t.doneDays).length));}).length; }
 function pointsLabel(n){
@@ -2042,11 +2048,11 @@ function renderPanel(){
   var s=selectedSubject();
   if(!s){ el("panel").innerHTML='<div class="empty">مفيش مواد لسه. اضغط "+ مادة جديدة" فوق.</div>'; return; }
   var list=tasksOn(s, view.date).slice().sort(function(a,b){ return (a.time||"99:99").localeCompare(b.time||"99:99"); });
-  var dn=list.filter(function(t){return t.done;}).length;
+  var dn=list.filter(function(t){return isDone(t,view.date);}).length;
   var pct=list.length?Math.round(dn*100/list.length):0;
   var rows=list.map(function(t,i){
-    return '<div class="task'+(t.done?" done":"")+'" data-task="'+t.id+'" data-sub="'+s.id+'">'
-      +'<button class="chk" data-toggle="'+t.id+'">✓</button>'
+    return '<div class="task'+(isDone(t,view.date)?" done":"")+'" data-task="'+t.id+'" data-sub="'+s.id+'">'
+      +'<button class="chk" data-toggle="'+t.id+'" data-day="'+view.date+'">✓</button>'
       +'<span class="num">'+(i+1)+'</span>'
       +'<button class="body" data-edit-task="'+t.id+'"><span class="ttl">'+esc(t.title)+'</span></button>'
       + (t.time?'<span class="tm"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3 2"/></svg>'+fmtTime(t.time)+'</span>':'')
@@ -2974,7 +2980,7 @@ function renderSubjects(){
     var n=(s.tasks||[]).length, dn=doneCount(s), pct=pctOf(s), open=openSubs[s.id]?" open":"";
     var tasks=(s.tasks||[]).slice().sort(function(a,b){ return (b.date||"").localeCompare(a.date||""); });
     var rows=tasks.map(function(t,i){
-      return '<div class="task'+(t.done?" done":"")+'" data-task="'+t.id+'" data-sub="'+s.id+'">'
+      return '<div class="task'+(isDone(t,refDay(t))?" done":"")+'" data-task="'+t.id+'" data-sub="'+s.id+'">'
         +'<span class="num">'+(i+1)+'</span>'
         +'<button class="body" data-edit-task="'+t.id+'"><span class="ttl">'+esc(t.title)+'</span>'
         + '<span class="tm"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3 2"/></svg>'+fmtShort(t.date)+(t.time?' · '+t.time:'')+'</span></button>'
@@ -3299,7 +3305,7 @@ function renderAllTasks(){
       html+='<div class="atgroup"><span class="atph'+(g.s.photo||subjectPhoto(g.s.name)?" hasphoto":"")+'">'+subjectArt(g.s,96)+'</span>'
         + '<div class="athead"><b>'+esc(subjLabel(g.s.name))+'</b><span class="hint">'+taskCountLabel(g.tasks.length)+'</span></div>'
         + '<div class="dlist">'+g.tasks.map(function(t){
-            var dn2=isDone(t, view.date);
+            var dn2=isDone(t, refDay(t));
             return '<div class="ditem'+(dn2?" done":"")+'" data-task="'+t.id+'" data-sub="'+g.s.id+'">'
               + '<button class="nm" data-edit-task="'+t.id+'" style="text-align:right">'+esc(t.title)
               + '<span class="atdate">'+(t.repeat==="week"?"أسبوعي · ":"")+fmtShort(t.date)+(t.time?" · "+fmtTime(t.time):"")+'</span></button>'
@@ -3315,7 +3321,7 @@ function openAllTasks(sid){
   var s=subj(sid); if(!s) return;
   var list=(s.tasks||[]).slice().sort(function(a,b){ return (b.date||"").localeCompare(a.date||""); });
   var rows=list.map(function(t){
-    return '<div class="ditem'+(t.done?" done":"")+'" data-task="'+t.id+'" data-sub="'+s.id+'">'
+    return '<div class="ditem'+(isDone(t,refDay(t))?" done":"")+'" data-task="'+t.id+'" data-sub="'+s.id+'">'
       + '<button class="nm" data-edit-task="'+t.id+'" style="text-align:right">'+esc(t.title)
       + '<span style="display:block;font-size:11px;color:var(--muted2)">'+fmtShort(t.date)+(t.time?" · "+fmtTime(t.time):"")+'</span></button>'
       + '<button class="chk" data-toggle="'+t.id+'">✓</button></div>';
@@ -3603,9 +3609,9 @@ document.addEventListener("click",function(ev){
     var row2=toggle.closest("[data-sub]");
     var s2=subj(row2.getAttribute("data-sub"));
     if(s2){
-      var dayK=toggle.getAttribute("data-day")||view.date;
+      var dayAttr=toggle.getAttribute("data-day");
       (s2.tasks||[]).forEach(function(x){
-        if(x.id===tid) setDone(x, dayK, !isDone(x, dayK));
+        if(x.id===tid){ var dayK=dayAttr||refDay(x); setDone(x, dayK, !isDone(x, dayK)); }
       });
       save(); renderAll();
     }

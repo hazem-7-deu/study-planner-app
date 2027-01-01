@@ -2855,7 +2855,8 @@ function renderSubjectScreen(){
       + '</div></div>';
   }
 
-  if(/عرب/.test(normName(name))){
+  /* with the mock exams open the books box steps aside, so the exams get the screen */
+  if(/عرب/.test(normName(name)) && !view.examsOpen){
     html += '<div class="sec">'
       + '<div class="sec-head"><h2>الكتب</h2></div>'
       + '<div class="egrid">'

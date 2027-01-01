@@ -1944,7 +1944,7 @@ body.nums .wrap{padding-left:14px;padding-right:14px}
   }
  ]
 };</script>
-<script src="kayan.js"></script>
+<script src="kayan-bank.js"></script>
 <script>
 (function(){
 "use strict";
@@ -2468,7 +2468,7 @@ function calHTML(y,m,selKey,scope){
   return head+'<div class="cal-grid">'+wds+body+'</div>';
 }
 /* ---------------- question bank + quiz ---------------- */
-var APP_VERSION="2.37";
+var APP_VERSION="2.38";
 var BANK={version:1,questions:[]};
 /* one photograph per subject; a subject without one falls back to its icon */
 /* one drawn symbol per subject, in the same family as the reference's graphics */
@@ -2912,8 +2912,8 @@ function renderSubjectScreen(){
     html += '<div class="sec">'
       + '<div class="sec-head"><h2>الكتب</h2></div>'
       + '<div class="egrid">'
-      +   kayanTile("كتاب كيان","نحو",'data-kayan="1"',kayanCount("كيان"))
-      +   kayanTile("كتاب الامتحان","نحو",'data-kayan="1"',kayanCount("الامتحان"))
+      +   kayanTile("كتاب كيان","نحو",'data-kbranch="كيان"',kayanCount("كيان"))
+      +   kayanTile("كتاب الامتحان","نحو",'data-kbranch="الامتحان"',kayanCount("الامتحان"))
       + '</div></div>';
   } else if(qs.length){
     html += '<div class="sec">'
@@ -3441,8 +3441,8 @@ document.addEventListener("click",function(ev){
 
   if(t.closest("[data-bank-back]")){ if(view.examsOpen){ view.examsOpen=false; renderSubjectScreen(); return; } view.bankSub=null; renderBank(); return; }
   var exo=t.closest("[data-exams-open]"); if(exo){ view.examsOpen=true; renderSubjectScreen(); return; }
-  var kb=t.closest("[data-kayan]"); if(kb){ view.kayan="branch"; view.kbranch=null; view.kunit=null; view.klesson=null; return renderKayan(); }
-  var kbr=t.closest("[data-kbranch]"); if(kbr){ view.kbranch=kbr.getAttribute("data-kbranch"); view.kunit=null; view.klesson=null; return renderKayan(); }
+  /* one tap on a book goes straight into that book: no expand step, no list of both books */
+  var kbr=t.closest("[data-kbranch]"); if(kbr){ view.kayan="branch"; view.kbranch=kbr.getAttribute("data-kbranch"); view.kunit=null; view.klesson=null; return renderKayan(); }
   var ku=t.closest("[data-kunit]"); if(ku){ view.kunit=parseInt(ku.getAttribute("data-kunit"),10); view.klesson=null; return renderKayan(); }
   var kls=t.closest("[data-klesson]"); if(kls){ view.klesson=parseInt(kls.getAttribute("data-klesson"),10); return renderKayan(); }
   var kback=t.closest("[data-kback]"); if(kback){

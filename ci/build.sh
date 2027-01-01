@@ -9,7 +9,7 @@
 # key, so the app's own startup signature check matches. The R8 mapping file is published too.
 set -euo pipefail
 
-APP_VERSION=2.39
+APP_VERSION=2.40
 TAG="v$APP_VERSION"
 
 # The installed version string and the release tag must be the same number, or the app's own
@@ -71,6 +71,26 @@ cert_from_keystore() {
   keytool -list -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey 2>/dev/null \
     | sed -n 's/.*SHA256: //p' | head -1 | norm
 }
+
+# The printed answer lives under "a" in the shipped bank, in both books: zero "ans" keys, and
+# every question carries "a". The bank files in the source use both keys, so the build refuses to
+# ship one that was not normalised.
+python3 - <<'PYCHK'
+import glob, json, sys
+bad = 0
+for f in sorted(glob.glob('app/src/main/assets/app/kayan-bank-*.js')):
+    s = open(f, encoding='utf-8').read()
+    d = json.loads(s[s.index('{'):s.rindex('}')+1])
+    for book, b in d.items():
+        qs = [q for u in b['units'].values() for q in u['q']]
+        ans = sum(1 for q in qs if 'ans' in q)
+        noa = sum(1 for q in qs if 'a' not in q)
+        empty = sum(1 for q in qs if not (q.get('a') or '').strip())
+        print(f'{f} {book}: {len(qs)} questions, ans keys {ans}, without a {noa}, empty a {empty}')
+        if ans or noa:
+            bad = 1
+sys.exit(bad)
+PYCHK
 
 sed -i -E 's/var APP_VERSION="[^"]*"/var APP_VERSION="'"$APP_VERSION"'"/' app/src/main/assets/app/index.html
 grep -o 'var APP_VERSION="[^"]*"' app/src/main/assets/app/index.html

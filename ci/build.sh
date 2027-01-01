@@ -9,7 +9,7 @@
 # key, so the app's own startup signature check matches. The R8 mapping file is published too.
 set -euo pipefail
 
-APP_VERSION=2.40
+APP_VERSION=2.41
 TAG="v$APP_VERSION"
 
 # The installed version string and the release tag must be the same number, or the app's own
@@ -85,10 +85,14 @@ for f in sorted(glob.glob('app/src/main/assets/app/kayan-bank-*.js')):
         qs = [q for u in b['units'].values() for q in u['q']]
         ans = sum(1 for q in qs if 'ans' in q)
         noa = sum(1 for q in qs if 'a' not in q)
-        empty = sum(1 for q in qs if not (q.get('a') or '').strip())
-        print(f'{f} {book}: {len(qs)} questions, ans keys {ans}, without a {noa}, empty a {empty}')
-        if ans or noa:
+        empty = [q for q in qs if not (q.get('a') or '').strip()]
+        # an empty answer is only allowed for an essay question the book prints no answer for
+        badempty = [q for q in empty if q.get('c') or not q.get('e')]
+        print(f'{f} {book}: {len(qs)} questions, ans keys {ans}, without a {noa}, empty a {len(empty)}')
+        if ans or noa or badempty:
             bad = 1
+        for q in badempty:
+            print(f'  empty answer on {q.get("i")}: {q.get("t", "")[:60]}')
 sys.exit(bad)
 PYCHK
 

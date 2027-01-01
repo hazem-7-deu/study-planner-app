@@ -1379,6 +1379,39 @@ body.nums .wrap{padding-left:14px;padding-right:14px}
 .kor{font-size:12.5px;font-weight:700;color:var(--muted2);margin:0 0 6px;text-align:center}
 @media (min-width:760px){ .kall{min-height:58px;font-size:16.5px} .kor{font-size:14px} }
 
+/* ---------- 2.35: a computed answer never looks like the book's own answer ---------- */
+.tag.computed{background:var(--amber-soft);color:#9A6414;margin-right:6px}
+.crow{font-size:11.5px;font-weight:800;color:#9A6414;background:var(--amber-soft);border-radius:9px;padding:4px 9px;display:inline-block;margin:8px 0 2px}
+
+/* ---------- 2.35: the question leads, the number pills follow ---------- */
+#quiz-body{--qs:1;--qb:19px;--ob:16.5px}
+.qcard .qt{font-size:calc(var(--qb) * var(--qs));line-height:1.8;font-weight:600}
+.opt{padding:15px 16px}
+.opt .tx{font-size:calc(var(--ob) * var(--qs));line-height:1.55}
+.opt .rd{width:20px;height:20px;font-size:11px}
+.qnbox .qnum{font-size:12px}
+.qhead2{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.qzoom{margin-inline-start:auto;display:flex;gap:6px}
+.qzoom .qz{min-width:38px;height:34px;padding:0 9px;border-radius:11px;border:1.5px solid var(--line2);background:var(--card);color:var(--purple);font-size:13px;font-weight:800;display:grid;place-items:center}
+.qzoom .qz:active{background:var(--soft)}
+.qzoom .qz[disabled]{opacity:.35}
+@media (min-width:600px) and (max-height:560px){
+  #quiz-body{--qb:17.5px;--ob:15px}
+  .qcard .qt{line-height:1.7}
+  .opt{padding:11px 14px}
+  .qnbox .qnum{height:30px;font-size:11.5px}
+}
+@media (min-width:760px){
+  #quiz-body{--qb:21px;--ob:17px}
+  .qcard .qt{line-height:1.75}
+  .opt{padding:16px 18px}
+  .qnbox .qnum{height:34px;font-size:12.5px}
+}
+@media (max-width:699px){
+  #quiz-body{--qb:18.5px;--ob:16px}
+  .qnbox .qnum{height:28px;font-size:11.5px}
+}
+
 /* ---------- 2.35: كتاب كيان lessons ---------- */
 .klessons{display:flex;flex-direction:column;gap:8px}
 .klesson{display:flex;align-items:center;gap:10px;width:100%;min-height:58px;padding:11px 14px;border-radius:16px;background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow-sm);text-align:right}
@@ -2677,7 +2710,7 @@ function kayanQ(raw,branch,unit,lessons){
   q={id:raw.i, subject:"كتاب كيان · "+branch, text:raw.t, choices:raw.c||[],
      correct:(typeof raw.k==="number"?raw.k:-1), why:raw.w||"", essay:!!raw.e,
      answer:raw.a||"", section:ln+(raw.p?" · صفحة "+arDigits(raw.p):""),
-     kayan:1, branch:branch, unit:unit, lesson:raw.l||0, set:raw.s||0};
+     computed:!!raw.x, kayan:1, branch:branch, unit:unit, lesson:raw.l||0, set:raw.s||0};
   KAYAN_Q[raw.i]=q;
   return q;
 }
@@ -2986,10 +3019,15 @@ function renderStar(){
 }
 
 /* ---------------- quiz session ---------------- */
+/* the question and its options can be zoomed; the size holds for the rest of the set */
+var QSCALE_KEY="kayan_qscale";
+function qScaleLoad(){ var v=0; try{ v=parseFloat(localStorage.getItem(QSCALE_KEY)); }catch(e){} return (v>=0.8&&v<=2.2)?v:1; }
+function qScaleSave(v){ try{ localStorage.setItem(QSCALE_KEY,String(v)); }catch(e){} }
+function quizQs(){ return (quiz&&quiz.qs)||1; }
 function startQuiz(ids, subject, from, review){
   ids=(ids||[]).filter(function(id){ return !!qById(id); });
   if(!ids.length){ toast("مفيش أسئلة لسه"); return; }
-  quiz={ids:ids, i:0, subject:subject||"", from:from||"bank", picked:null, revealed:false,
+  quiz={ids:ids, i:0, subject:subject||"", from:from||"bank", picked:null, revealed:false, qs:qScaleLoad(),
         answers:{}, result:{right:0,wrong:0,unanswered:0}, done:false,
         review:!!review, pendingSubmit:false, blanks:[]};
   document.body.classList.toggle("reviewmode",!!review);
@@ -3007,7 +3045,7 @@ function renderQuiz(){
   if(quiz.done) return renderQuizDone();
   var q=qById(quiz.ids[quiz.i]);
   if(!q){ quiz.done=true; return renderQuizDone(); }
-  var total=quiz.ids.length, n=quiz.i+1, starred=isStarred(q.id);
+  var total=quiz.ids.length, n=quiz.i+1, starred=isStarred(q.id), qscale=quizQs();
   var opts=q.essay?'':q.choices.map(function(c,i){
     return '<button class="opt'+(i===quiz.picked?" on":"")+'" data-opt="'+i+'">'
       + '<span class="rd">✓</span><span class="tx" dir="auto">'+esc(c)+'</span></button>';
@@ -3025,10 +3063,18 @@ function renderQuiz(){
     + '</div>'
     + '<div class="qprog"><i style="width:'+Math.round(n*100/total)+'%"></i></div>'
     + '<div class="qcard">'
-    +   (q.section?'<span class="tag">'+esc(q.section)+'</span>':'')
+    +   '<div class="qhead2">'
+    +     (q.section?'<span class="tag">'+esc(q.section)+'</span>':'')
+    +     (q.computed?'<span class="tag computed">إجابة محسوبة</span>':'')
+    +     '<div class="qzoom">'
+    +       '<button class="qz" data-qzoom="-1" aria-label="تصغير الخط"'+(qscale<=0.8?' disabled':'')+'>A\u2212</button>'
+    +       '<button class="qz" data-qzoom="1" aria-label="تكبير الخط"'+(qscale>=2.2?' disabled':'')+'>A+</button>'
+    +     '</div>'
+    +   '</div>'
     +   '<div class="qt" dir="auto">'+esc(q.text)+'</div>'
     +   (q.essay? essayHTML(q) : '<div class="opts">'+opts+'</div>')
     + '</div>';
+  el("quiz-body").style.setProperty("--qs", qscale);
   mathify(el("quiz-body"));
   mathify(el("qfoot-in"));
   el("qfoot-in").innerHTML =
@@ -3074,6 +3120,7 @@ function resultRowHTML(q,idx){
   return '<div class="resrow '+cls+'">'
     + '<div class="rh"><span class="rn">'+(idx+1)+'</span><span class="rt" dir="auto">'+esc(q.text)+'</span>'
     +   '<span class="rtag '+cls+'">'+tag+'</span></div>'
+    + (q.computed?'<div class="crow">إجابة محسوبة من القواعد · مش إجابة الكتاب</div>':'')
     + mine + right
     + (q.why?'<p class="why" dir="auto">'+esc(q.why)+'</p>':'')
     + '</div>';
@@ -3478,6 +3525,15 @@ document.addEventListener("click",function(ev){
     return;
   }
 
+  var qz=t.closest("[data-qzoom]");
+  if(qz && quiz && !quiz.done){
+    var qd=parseInt(qz.getAttribute("data-qzoom"),10)||0;
+    var qv=Math.round(((quiz.qs||1)+qd*0.15)*100)/100;
+    quiz.qs=Math.max(0.8,Math.min(2.2,qv));
+    qScaleSave(quiz.qs);
+    renderQuiz();
+    return;
+  }
   var er=t.closest("[data-essay-reveal]");
   if(er && quiz){ quiz.revealed=true; renderQuiz(); return; }
   var opt=t.closest("[data-opt]");

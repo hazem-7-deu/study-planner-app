@@ -1441,13 +1441,19 @@ body.nums .wrap{padding-left:14px;padding-right:14px}
   .essay-w{font-size:14.5px}
 }
 
-/* ---------- 2.33: the range picker ---------- */
-.rgsum{font-size:14px;font-weight:800;color:var(--purple);text-align:center;margin:2px 0 10px}
-.pkcal .day.range{background:var(--soft);color:var(--ink);border-radius:0}
-.pkcal .day.range-end{background:var(--purple);color:#fff;font-weight:800;border-radius:11px}
+/* ---------- 2.37: any number of separate days, tapped one by one ---------- */
+.rgsum{margin:0 0 8px;padding:10px 12px;border-radius:14px;background:var(--soft2);border:1px solid var(--line);text-align:center}
+.rgsum b{display:block;font-size:14px;font-weight:800;color:var(--purple)}
+.rgsum span{display:block;font-size:11.5px;color:var(--muted);margin-top:4px;line-height:1.7}
+.rgdays{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.rgdays:empty{display:none}
+.rgdays button{display:inline-flex;align-items:center;gap:7px;padding:7px 10px;border-radius:11px;background:var(--card);border:1px solid var(--line);color:var(--ink);font-size:12px;font-weight:600}
+.rgdays button i{font-style:normal;color:var(--muted2);font-size:12px}
 .pkcal .day{cursor:pointer}
 @media (min-width:760px){
-  .rgsum{font-size:16px}
+  .rgsum b{font-size:16px}
+  .rgsum span{font-size:13px}
+  .rgdays button{font-size:13px}
 }
 
 </style>
@@ -2039,22 +2045,29 @@ function openTimePicker(cur, onDone){
   el("pk-ap").addEventListener("click",function(ev){ var b=ev.target.closest("[data-ap]"); if(!b) return; sel.ap=+b.getAttribute("data-ap"); refresh(); });
   el("pk-save").addEventListener("click",function(){ var v=joinTime(sel.h,sel.m,sel.ap); closeSheet(); onDone(v); });
 }
-function openRangePicker(fromKey, toKey, onDone){
-  var seed=parse(fromKey||todayKey());
+/* pick any number of separate days: a tap adds a day, a tap on it again takes it away.
+   The sheet is drawn once and every tap repaints in place, so each tap lands and تم stays alive. */
+function openDayPicker(initial, onDone){
+  var sel={};
+  (initial||[]).forEach(function(k){ if(k) sel[k]=1; });
+  var seed=parse((initial&&initial[0])||todayKey());
   var v={y:seed.getFullYear(), m:seed.getMonth()};
-  var a=fromKey||todayKey(), b=toKey||null;
-  var dragging=false;
-  function span(){ var lo=a, hi=b||a; if(!lo) return null; if(!hi) hi=lo; return (lo<=hi)?{a:lo,b:hi}:{a:hi,b:lo}; }
-  function label(){
-    var sp=span();
-    if(!sp) return "اختار يوم";
-    if(sp.a===sp.b) return (sp.a===todayKey())?"النهاردة":fmtDay(sp.a);
-    return fmtDay(sp.a)+" ← "+fmtDay(sp.b)+" · "+arDigits(spanDays(sp.a,sp.b))+" أيام";
+  function picked(){ return Object.keys(sel).filter(function(k){ return sel[k]; }).sort(); }
+  function countText(n){
+    if(!n) return "مفيش أيام مختارة";
+    if(n===1) return "يوم واحد مختار";
+    if(n===2) return "يومين مختارين";
+    return daysLabel(n)+" مختارة";
+  }
+  function listText(n){
+    return n? picked().map(fmtDay).join(" · ")
+            : "اضغط على اليوم في التقويم تضيفه، واضغط عليه تاني تشيله. تقدر تختار أيام متفرقة.";
   }
   function draw(){
-    var sp=span();
+    var n=picked().length;
     var html='<div class="sh-head"><h3>أيام المهمة</h3></div>'
-      + '<div class="rgsum" id="rg-sum">'+esc(label())+'</div>'
+      + '<div class="rgsum" id="rg-sum"><b id="rg-sum-n">'+esc(countText(n))+'</b><span id="rg-sum-t">'+esc(listText(n))+'</span></div>'
+      + '<div class="rgdays" id="rg-days"></div>'
       + '<div class="pkcal"><div class="pkcal-head"><button id="rg-prev">‹</button><b>'+MONTHS[v.m]+' '+v.y+'</b><button id="rg-next">›</button></div>'
       + '<div class="cal-grid" id="rg-grid">'+WEEK_ORDER.map(function(dw){ return '<div class="wd">'+WD[dw]+'</div>'; }).join("")
       + (function(){
@@ -2062,15 +2075,13 @@ function openRangePicker(fromKey, toKey, onDone){
           for(var i=0;i<lead;i++) out+='<div class="day mut"></div>';
           for(var d=1;d<=days;d++){
             var k=v.y+"-"+pad2(v.m+1)+"-"+pad2(d);
-            var cls="day";
-            if(sp && k>=sp.a && k<=sp.b) cls+=" range";
-            if(sp && (k===sp.a || k===sp.b)) cls+=" range-end";
+            var cls="day"+(k===todayKey()?" today":"");
             out+='<button class="'+cls+'" data-rgd="'+k+'">'+d+'</button>';
           }
           return out;
         })()
       + '</div></div>'
-      + '<div class="ditem"><span class="subline">اضغط أول يوم واضغط آخر يوم، أو اسحب من الأول للآخر. يوم واحد يعني مهمة ليوم واحد.</span></div>'
+      + '<div class="ditem"><span class="subline">كل يوم بتضغطه بيتضاف لوحده، ومش لازم يكونوا ورا بعض.</span></div>'
       + '<div class="btns"><button class="btn" id="rg-cancel">إلغاء</button>'
       + '<button class="btn primary" id="rg-save">تم</button></div>';
     el("sheet-in").innerHTML=html;
@@ -2078,30 +2089,33 @@ function openRangePicker(fromKey, toKey, onDone){
     el("rg-next").addEventListener("click",function(){ v.m++; if(v.m>11){v.m=0;v.y++;} draw(); });
     el("rg-cancel").addEventListener("click",closeSheet);
     el("rg-save").addEventListener("click",function(){
-      var s2=span()||{a:todayKey(),b:todayKey()};
-      closeSheet(); onDone(s2.a,s2.b);
+      var ks=picked();
+      if(!ks.length){ toast("اختار يوم واحد على الأقل"); return; }
+      closeSheet(); onDone(ks);
     });
-    var grid=el("rg-grid");
-    function dayOf(ev){ var t=ev.target.closest?ev.target.closest("[data-rgd]"):null; return t?t.getAttribute("data-rgd"):null; }
-    grid.addEventListener("pointerdown",function(ev){
-      var k=dayOf(ev); if(!k) return;
-      dragging=true; a=k; b=null; draw();
+    el("rg-grid").addEventListener("click",function(ev){
+      var b=ev.target.closest?ev.target.closest("[data-rgd]"):null; if(!b) return;
+      var k=b.getAttribute("data-rgd");
+      if(sel[k]) delete sel[k]; else sel[k]=1;
+      paint();
     });
-    grid.addEventListener("pointerover",function(ev){
-      if(!dragging) return;
-      var k=dayOf(ev); if(!k || k===a) return;
-      b=k; draw();
+    el("rg-days").addEventListener("click",function(ev){
+      var b=ev.target.closest?ev.target.closest("[data-rgx]"):null; if(!b) return;
+      delete sel[b.getAttribute("data-rgx")]; paint();
     });
-    grid.addEventListener("pointerup",function(){ dragging=false; });
-    grid.addEventListener("pointerleave",function(){ dragging=false; });
-    grid.addEventListener("click",function(ev){
-      var k=dayOf(ev); if(!k) return;
-      if(dragging) return;
-      if(!b && a && k!==a){ b=k; }
-      else if(a===k && !b){ /* stay on one day */ }
-      else { a=k; b=null; }
-      draw();
+    paint();
+  }
+  /* repaint the cells, the list and the count without touching the sheet markup */
+  function paint(){
+    var ks=picked(), n=ks.length;
+    [].forEach.call(document.querySelectorAll("#rg-grid [data-rgd]"),function(b){
+      b.classList.toggle("sel", !!sel[b.getAttribute("data-rgd")]);
     });
+    el("rg-sum-n").textContent=countText(n);
+    el("rg-sum-t").textContent=listText(n);
+    el("rg-days").innerHTML=ks.map(function(k){
+      return '<button data-rgx="'+k+'">'+esc(fmtDay(k))+'<i>✕</i></button>';
+    }).join("");
   }
   openSheet('<div class="sh-head"><h3>أيام المهمة</h3></div>');
   draw();
@@ -2287,24 +2301,26 @@ function weekEnd(k,n){ var d=parse(k); d.setDate(d.getDate()+((n||7)-1)); return
 function daysLabel(n){ n=n||7; if(n===1) return "يوم واحد"; if(n===2) return "يومان"; if(n<=10) return n+" أيام"; return n+" يومًا"; }
 function refDay(t){
   if(!t) return todayKey();
-  var sp=taskSpan(t), tk=todayKey();
-  if(tk>=sp.a && tk<=sp.b) return tk;
-  return sp.a;
+  var ds=taskDays(t), tk=todayKey();
+  if(ds.indexOf(tk)>=0) return tk;
+  return ds.length?ds[0]:tk;
 }
 function wdIdx(k){ return (parse(k).getDay()+1)%7; }
-function taskSpan(t){
-  if(!t) return {a:"",b:""};
-  var a=t.from||t.date||"", b=t.to||"";
-  if(!b) return {a:a,b:a};
-  return (a<=b)?{a:a,b:b}:{a:b,b:a};
-}
 function spanDays(a,b){ if(!a||!b) return 0; var d1=parse(a), d2=parse(b); return Math.round((d2-d1)/86400000)+1; }
-function tasksOn(s,k){ return (s.tasks||[]).filter(function(t){
-  if(!t) return false;
-  if(!t.to) return t.date===k;
-  var sp=taskSpan(t);
-  return k>=sp.a && k<=sp.b;
-}); }
+/* a task's days: its own list, or the single day / span older versions stored */
+function taskDays(t){
+  if(!t) return [];
+  if(t.days && t.days.length){ var c=t.days.slice(); c.sort(); return c; }
+  var a=t.from||t.date||"", b=t.to||"";
+  if(!a) return [];
+  if(!b || b===a) return [a];
+  var lo=(a<b)?a:b, hi=(a<b)?b:a, out=[], d=parse(lo), guard=0;
+  while(guard++<1200){ out.push(key(d)); if(key(d)>=hi) break; d.setDate(d.getDate()+1); }
+  return out;
+}
+function taskOn(t,k){ return taskDays(t).indexOf(k)>=0; }
+function daysShort(t){ var n=taskDays(t).length; return n>1?daysLabel(n):""; }
+function tasksOn(s,k){ return (s.tasks||[]).filter(function(t){ return t && taskOn(t,k); }); }
 function doneCount(s){ return (s.tasks||[]).filter(function(t){return t && (t.done || (t.doneDays && Object.keys(t.doneDays).length));}).length; }
 function pointsLabel(n){
   if(!n) return "0 نقطة";
@@ -2317,7 +2333,7 @@ function totalTasks(){ var n=0; state.subjects.forEach(function(s){ n+=(s.tasks|
 function pctOf(s){ var n=(s.tasks||[]).length; return n?Math.round(doneCount(s)*100/n):0; }
 function dayStats(k){
   var total=0, done=0;
-  state.subjects.forEach(function(s){ (s.tasks||[]).forEach(function(t){ if(t.date===k){ total++; if(t.done) done++; } }); });
+  state.subjects.forEach(function(s){ (s.tasks||[]).forEach(function(t){ if(taskOn(t,k)){ total++; if(isDone(t,k)) done++; } }); });
   return {total:total, done:done, pct: total?Math.round(done*100/total):0};
 }
 function streak(){
@@ -2452,7 +2468,7 @@ function calHTML(y,m,selKey,scope){
   return head+'<div class="cal-grid">'+wds+body+'</div>';
 }
 /* ---------------- question bank + quiz ---------------- */
-var APP_VERSION="2.4";
+var APP_VERSION="2.37";
 var BANK={version:1,questions:[]};
 /* one photograph per subject; a subject without one falls back to its icon */
 /* one drawn symbol per subject, in the same family as the reference's graphics */
@@ -3593,7 +3609,7 @@ function renderSubjects(){
       return '<div class="task'+(isDone(t,refDay(t))?" done":"")+'" data-task="'+t.id+'" data-sub="'+s.id+'">'
         +'<span class="num">'+(i+1)+'</span>'
         +'<button class="body" data-edit-task="'+t.id+'"><span class="ttl">'+esc(t.title)+'</span>'
-        + '<span class="tm"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3 2"/></svg>'+fmtShort(t.date)+(t.time?' · '+t.time:'')+'</span></button>'
+        + '<span class="tm"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3 2"/></svg>'+fmtShort(taskDays(t)[0]||t.date||"")+(daysShort(t)?' · '+daysShort(t):'')+(t.time?' · '+t.time:'')+'</span></button>'
         +'<button class="chk" data-toggle="'+t.id+'">✓</button></div>';
     }).join("");
     return '<div class="scard'+open+'" data-subcard="'+s.id+'">'
@@ -3659,11 +3675,10 @@ backdrop.addEventListener("click",closeSheet);
 function openTaskSheetAgain(sid, tid, keep){
   openTaskSheet(sid, tid, keep);
 }
-function rangeLabel(a,b){
-  if(!a) a=todayKey(); if(!b) b=a;
-  if(a>b){ var t2=a; a=b; b=t2; }
-  if(a===b) return (a===todayKey())?"النهاردة":fmtDay(a);
-  return "من "+fmtShort(a)+" لـ "+fmtShort(b)+" · "+spanDays(a,b)+" يوم";
+function daysFieldLabel(days){
+  if(!days || !days.length) return "اختار أيام المهمة";
+  if(days.length===1) return (days[0]===todayKey())?"النهاردة":fmtDay(days[0]);
+  return daysLabel(days.length)+" · "+fmtDay(days[0])+" …";
 }
 var WD_NAMES=["السبت","الحد","الاتنين","التلات","الأربع","الخميس","الجمعة"];
 function chosenDaysOrUndef(){
@@ -3683,10 +3698,8 @@ function openTaskSheet(sid, tid, keep){
   keep=keep||{};
   var kTitle=(keep.title!==undefined?keep.title:(editing?(t.title||""):""));
   var kTime=(keep.time!==undefined?keep.time:(editing?(t.time||""):""));
-  var kDate=(keep.date!==undefined?keep.date:(editing?t.date:view.date));
-  var sp0=(editing&&t.to)?taskSpan(t):{a:(editing?t.date:view.date),b:(editing?t.date:view.date)};
-  var kFrom=(keep.from!==undefined?keep.from:sp0.a);
-  var kTo=(keep.to!==undefined?keep.to:sp0.b);
+  var kDays=(keep.days!==undefined?keep.days:(editing?taskDays(t):[view.date||todayKey()]));
+  if(!kDays || !kDays.length) kDays=[view.date||todayKey()];
   openSheet(
     '<div class="sh-head"><span class="ic">'+subjectSymbol(s.name,22)+'</span><h3>'+(editing?"تعديل المهمة":"مهمة جديدة")+' · '+esc(subjLabel(s.name))+'</h3></div>'
     + '<div class="label">هتعمل إيه؟</div>'
@@ -3694,8 +3707,8 @@ function openTaskSheet(sid, tid, keep){
     + '<div class="label">الوقت</div>'
     + '<button class="field pickfield" id="t-time" data-val="'+esc(kTime)+'">'+(kTime?fmtTime(kTime):"اختار وقت")+'</button>'
     + '<div class="label">أيام المهمة</div>'
-    + '<button class="field pickfield" id="t-date" data-from="'+kFrom+'" data-to="'+kTo+'">'+esc(rangeLabel(kFrom,kTo))+'</button>'
-    + '<div class="ditem"><span class="subline">يوم واحد أو فترة. اضغط أول يوم وآخر يوم، أو اسحب من الأول للآخر.</span></div>'
+    + '<button class="field pickfield" id="t-days" data-days="'+esc(kDays.join(","))+'">'+esc(daysFieldLabel(kDays))+'</button>'
+    + '<div class="ditem"><span class="subline">اختار يوم واحد أو أكتر. المهمة بتظهر في الأيام اللي تختارها بس.</span></div>'
     + '<div class="btns"><button class="btn" id="t-cancel">إلغاء</button>'
     + (editing?'<button class="btn danger" id="t-del">امسح</button>':'')
     + '<button class="btn primary" id="t-save">حفظ</button></div>',
@@ -3704,27 +3717,24 @@ function openTaskSheet(sid, tid, keep){
   el("t-time").addEventListener("click",function(){
     var btn=el("t-time");
     /* the picker replaces the sheet, so keep the title and the days before it opens */
-    var dBtn=el("t-date"), keepTitle=el("t-title")?el("t-title").value:"";
-    var keepFrom=dBtn?(dBtn.getAttribute("data-from")||view.date):view.date;
-    var keepTo=dBtn?(dBtn.getAttribute("data-to")||view.date):view.date;
+    var dBtn=el("t-days"), keepTitle=el("t-title")?el("t-title").value:"";
+    var keepDays=dBtn?(dBtn.getAttribute("data-days")||"").split(",").filter(Boolean):kDays.slice();
     openTimePicker(btn.getAttribute("data-val")||"", function(v){
-      openTaskSheetAgain(sid, tid, {title:keepTitle, time:v, from:keepFrom, to:keepTo});
+      openTaskSheetAgain(sid, tid, {title:keepTitle, time:v, days:keepDays});
     });
   });
-  el("t-date").addEventListener("click",function(){
-    var btn=el("t-date");
-    var from=btn.getAttribute("data-from")||view.date;
-    var to=btn.getAttribute("data-to")||from;
+  el("t-days").addEventListener("click",function(){
+    var btn=el("t-days");
+    var days=(btn.getAttribute("data-days")||"").split(",").filter(Boolean);
     var ttl=el("t-title")?el("t-title").value:"";
     var tm=el("t-time")?el("t-time").getAttribute("data-val"):"";
-    openRangePicker(from,to,function(a,b){
+    openDayPicker(days, function(ks){
       if(editing && t){
-        t.from=a; t.to=b; t.date=a; t.repeat=(a!==b)?"range":"";
-        if(a===b) delete t.to;
+        t.days=ks; t.date=ks[0]; delete t.from; delete t.to; t.repeat="";
         save(); renderAll();
+        toast("أيام المهمة اتحفظت");
       }
-      openTaskSheetAgain(sid, tid, {title:ttl, time:tm, from:a, to:b});
-      toast("أيام المهمة اتحفظت");
+      openTaskSheetAgain(sid, tid, {title:ttl, time:tm, days:ks});
     });
   });
 
@@ -3733,17 +3743,15 @@ function openTaskSheet(sid, tid, keep){
     var title=(el("t-title").value||"").trim();
     if(!title){ el("t-title").focus(); return; }
     var time=el("t-time").getAttribute("data-val")||"";
-    var from=el("t-date").getAttribute("data-from")||view.date;
-    var to=el("t-date").getAttribute("data-to")||from;
-    if(from>to){ var tmp=from; from=to; to=tmp; }
+    var days=(el("t-days").getAttribute("data-days")||"").split(",").filter(Boolean);
+    if(!days.length){ toast("اختار يوم واحد على الأقل"); return; }
+    days.sort();
     if(editing){
-      t.title=title; t.time=time; t.date=from; t.from=from;
-      if(to!==from){ t.to=to; t.repeat="range"; } else { delete t.to; t.repeat=""; delete t.doneDays; }
+      t.title=title; t.time=time; t.days=days; t.date=days[0];
+      delete t.from; delete t.to; t.repeat="";
     }
     else {
-      var nt={id:uid("t"),title:title,time:time,date:from,from:from,done:false,doneAt:""};
-      if(to!==from){ nt.to=to; nt.repeat="range"; }
-      s.tasks.push(nt);
+      s.tasks.push({id:uid("t"),title:title,time:time,date:days[0],days:days,done:false,doneAt:""});
     }
     save(); closeSheet(); renderAll(); toast(editing?"تم تعديل المهمة":"تمت إضافة المهمة");
   });
@@ -3958,7 +3966,7 @@ function renderAllTasks(){
             var dn2=isDone(t, refDay(t));
             return '<div class="ditem'+(dn2?" done":"")+'" data-task="'+t.id+'" data-sub="'+g.s.id+'">'
               + '<button class="nm" data-edit-task="'+t.id+'" style="text-align:right">'+esc(t.title)
-              + '<span class="atdate">'+(t.to?"فترة · ":"")+fmtShort(t.date)+(t.time?" · "+fmtTime(t.time):"")+'</span></button>'
+              + '<span class="atdate">'+(daysShort(t)?daysShort(t)+" · ":"")+fmtShort(taskDays(t)[0]||t.date||"")+(t.time?" · "+fmtTime(t.time):"")+'</span></button>'
               + '<button class="stchip'+(dn2?" on":"")+'" data-toggle="'+t.id+'" data-day="'+refDay(t)+'">'+(dn2?"خلصت":"لسه")+'</button></div>';
           }).join("")+'</div></div>';
     });
@@ -3973,7 +3981,7 @@ function openAllTasks(sid){
   var rows=list.map(function(t){
     return '<div class="ditem'+(isDone(t,refDay(t))?" done":"")+'" data-task="'+t.id+'" data-sub="'+s.id+'">'
       + '<button class="nm" data-edit-task="'+t.id+'" style="text-align:right">'+esc(t.title)
-      + '<span style="display:block;font-size:11px;color:var(--muted2)">'+fmtShort(t.date)+(t.time?" · "+fmtTime(t.time):"")+'</span></button>'
+      + '<span style="display:block;font-size:11px;color:var(--muted2)">'+fmtShort(taskDays(t)[0]||t.date||"")+(daysShort(t)?" · "+daysShort(t):"")+(t.time?" · "+fmtTime(t.time):"")+'</span></button>'
       + '<button class="chk" data-toggle="'+t.id+'">✓</button></div>';
   }).join("");
   openSheet('<div class="sh-head"><span class="ic">'+subjectSymbol(s.name,22)+'</span><h3>كل مهام '+esc(subjLabel(s.name))+'</h3></div>'

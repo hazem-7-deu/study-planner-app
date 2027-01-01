@@ -175,8 +175,15 @@ final class Notify {
         }
     }
 
-    /** True when the day falls inside the task's span (from..to), or on its single day. */
+    /** True when the day is one of the task's own days, or inside an older span (from..to). */
     static boolean spans(JSONObject t, String day) {
+        JSONArray days = t.optJSONArray("days");
+        if (days != null && days.length() > 0) {
+            for (int i = 0; i < days.length(); i++) {
+                if (day != null && day.equals(days.optString(i, ""))) return true;
+            }
+            return false;
+        }
         String a = t.optString("from", "");
         String b = t.optString("to", "");
         if (a.length() == 0) a = t.optString("date", "");

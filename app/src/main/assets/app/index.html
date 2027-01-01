@@ -1439,6 +1439,8 @@ body.nums .wrap{padding-left:14px;padding-right:14px}
   .essay-btn{min-height:56px;font-size:16px}
   .essay-a{font-size:16px}
   .essay-w{font-size:14.5px}
+/* 2.39: a question whose answer the book prints as words, not as a ticked option */
+.tnote{margin-top:10px;padding:9px 12px;border-radius:12px;background:var(--soft2);color:var(--muted);font-size:12px;line-height:1.7}
 }
 
 /* ---------- 2.37: any number of separate days, tapped one by one ---------- */
@@ -1944,7 +1946,7 @@ body.nums .wrap{padding-left:14px;padding-right:14px}
   }
  ]
 };</script>
-<script src="kayan-bank.js"></script>
+<script src="kayan-bank-239.js"></script>
 <script>
 (function(){
 "use strict";
@@ -2468,7 +2470,7 @@ function calHTML(y,m,selKey,scope){
   return head+'<div class="cal-grid">'+wds+body+'</div>';
 }
 /* ---------------- question bank + quiz ---------------- */
-var APP_VERSION="2.38";
+var APP_VERSION="2.39";
 var BANK={version:1,questions:[]};
 /* one photograph per subject; a subject without one falls back to its icon */
 /* one drawn symbol per subject, in the same family as the reference's graphics */
@@ -2728,7 +2730,8 @@ function kayanQ(raw,branch,unit,lessons){
   var ln = raw.l ? ((lessons&&lessons[raw.l-1])||"") : "الاختبارات الشاملة";
   q={id:raw.i, subject:branch, text:raw.t, choices:raw.c||[],
      correct:(typeof raw.k==="number"?raw.k:-1), why:raw.w||"", essay:!!raw.e,
-     answer:raw.a||"", section:ln+(raw.p?" · صفحة "+arDigits(raw.p):""),
+     answer:raw.a||"", textOnly:(!raw.e && typeof raw.k!=="number"),
+     section:ln+(raw.p?" · صفحة "+arDigits(raw.p):""),
      computed:!!raw.x, kayan:1, branch:branch, unit:unit, lesson:raw.l||0, set:raw.s||0};
   KAYAN_Q[raw.i]=q;
   return q;
@@ -3092,7 +3095,8 @@ function renderQuiz(){
     +     '</div>'
     +   '</div>'
     +   '<div class="qt" dir="auto">'+esc(q.text)+'</div>'
-    +   (q.essay? essayHTML(q) : '<div class="opts">'+opts+'</div>')
+    +   (q.essay? essayHTML(q) : '<div class="opts">'+opts+'</div>'
+         + (q.textOnly?'<div class="tnote">إجابة السؤال ده مكتوبة في الكتاب كلامًا، مش اختيار. هتلاقيها في صفحة النتيجة.</div>':''))
     + '</div>';
   el("quiz-body").style.setProperty("--qs", qscale);
   mathify(el("quiz-body"));
@@ -3121,6 +3125,16 @@ function feedbackHTML(q){
     + '</div>';
 }
 function resultRowHTML(q,idx){
+  if(q.textOnly){
+    var pick=(quiz.picks&&quiz.picks[idx]!==undefined)?quiz.picks[idx]:null;
+    return '<div class="resrow sk">'
+      + '<div class="rh"><span class="rn">'+(idx+1)+'</span><span class="rt" dir="auto">'+esc(q.text)+'</span>'
+      +   '<span class="rtag sk">إجابة في الكتاب</span></div>'
+      + '<div class="rl"><span>إجابتك</span><b dir="auto">'+esc(typeof pick==="number"&&q.choices[pick]?q.choices[pick]:"سيبتها")+'</b></div>'
+      + (q.answer?'<div class="rl"><span>الإجابة في الكتاب</span><b dir="auto" class="g">'+esc(q.answer)+'</b></div>':'')
+      + (q.why?'<p class="why" dir="auto">'+esc(q.why)+'</p>':'')
+      + '</div>';
+  }
   if(q.essay){
     return '<div class="resrow sk">'
       + '<div class="rh"><span class="rn">'+(idx+1)+'</span><span class="rt" dir="auto">'+esc(q.text)+'</span>'
@@ -3176,15 +3190,16 @@ function renderQuizDone(){
   document.body.classList.remove("reviewmode");
   document.body.classList.remove("nums");
   /* Count from the answers themselves, never from running counters. */
-  var __r=0,__w=0,__u=0,__e=0;
+  var __r=0,__w=0,__u=0,__e=0,__t=0;
   quiz.ids.forEach(function(id,i){
     var a=quiz.answers[i];
+    if(a==="t"){ __t++; return; }
     if(a==="e"){ __e++; return; }
     if(a===null || a===undefined){ __u++; return; }
     var qq=qById(id);
     if(qq && a===qq.correct) __r++; else __w++;
   });
-  quiz.result={right:__r,wrong:__w,unanswered:__u,essay:__e};
+  quiz.result={right:__r,wrong:__w,unanswered:__u,essay:__e,textOnly:__t};
   var __perfect = quiz.result.right>0 && quiz.result.right===quiz.ids.length && quiz.result.wrong===0 && quiz.result.unanswered===0;
   if(__perfect) setTimeout(function(){
     var card=document.querySelector("#quiz-body .qcard");
@@ -3194,7 +3209,7 @@ function renderQuizDone(){
     celebrate();
   },60);
   var r=quiz.result, total=quiz.ids.length;
-  if(r.right+r.wrong+r.unanswered+(r.essay||0)!==total){ r.unanswered=Math.max(0,total-r.right-r.wrong-(r.essay||0)); }
+  if(r.right+r.wrong+r.unanswered+(r.essay||0)+(r.textOnly||0)!==total){ r.unanswered=Math.max(0,total-r.right-r.wrong-(r.essay||0)-(r.textOnly||0)); }
   var rows=quiz.ids.map(function(id,idx){
     var q=qById(id);
     return q?resultRowHTML(q,idx):'';
@@ -3209,6 +3224,7 @@ function renderQuizDone(){
     +     '<div class="tile"><b style="color:#E0505F">'+r.wrong+'</b><span>غلط</span></div>'
     +     '<div class="tile"><b>'+r.unanswered+'</b><span>بدون إجابة</span></div>'
     +     (r.essay?'<div class="tile"><b>'+r.essay+'</b><span>مقالي</span></div>':'')
+    +     (r.textOnly?'<div class="tile"><b>'+r.textOnly+'</b><span>إجابة في الكتاب</span></div>':'')
     +   '</div>'
     +   '<div class="btns"><button class="btn" data-quiz-exit="1">رجوع</button>'
     +     (r.wrong?'<button class="btn primary" data-goto="wrong">راجع أخطائي</button>':'')
@@ -3246,6 +3262,8 @@ function submitAnswer(){
   if(!quiz || quiz.done) return;
   var q=qById(quiz.ids[quiz.i]); if(!q) return;
   if(q.essay){ quiz.answers[quiz.i]="e"; advanceQuiz(); return; }
+  /* the book prints this answer as words, not as a ticked option: show it, do not mark it */
+  if(q.textOnly){ quiz.picks=quiz.picks||{}; quiz.picks[quiz.i]=quiz.picked; quiz.answers[quiz.i]="t"; advanceQuiz(); return; }
   if(quiz.picked===null){
     quiz.answers[quiz.i]=null;
     quiz.result.unanswered++;

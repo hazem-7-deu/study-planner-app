@@ -1363,6 +1363,7 @@ body.nums .wrap{padding-left:14px;padding-right:14px}
 .krow .kn{font-size:16px;font-weight:800;color:var(--ink)}
 .kstart{width:100%;min-height:54px;border-radius:15px;background:linear-gradient(135deg,var(--purple),var(--purple2));color:#fff;font-size:15px;font-weight:700;box-shadow:0 8px 18px rgba(108,76,241,.24)}
 .ksub{font-size:13px;line-height:1.8;color:var(--muted2)}
+.kbook{font-size:11.5px;font-weight:700;color:var(--muted2);margin:-6px 0 10px}
 @media (min-width:760px){
   .krow .knm{font-size:16px}
   .krow .kn{font-size:18px}
@@ -1377,6 +1378,32 @@ body.nums .wrap{padding-left:14px;padding-right:14px}
 .kall{width:100%;min-height:52px;border-radius:15px;background:var(--soft2);color:var(--purple);font-size:15px;font-weight:800;margin-bottom:12px}
 .kor{font-size:12.5px;font-weight:700;color:var(--muted2);margin:0 0 6px;text-align:center}
 @media (min-width:760px){ .kall{min-height:58px;font-size:16.5px} .kor{font-size:14px} }
+
+/* ---------- 2.35: كتاب كيان lessons ---------- */
+.klessons{display:flex;flex-direction:column;gap:8px}
+.klesson{display:flex;align-items:center;gap:10px;width:100%;min-height:58px;padding:11px 14px;border-radius:16px;background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow-sm);text-align:right}
+.klesson .kl-t{flex:1;min-width:0}
+.klesson .kl-n{display:block;font-size:14px;font-weight:800;color:var(--ink);line-height:1.55}
+.klesson .kl-s{display:block;font-size:11.5px;font-weight:600;color:var(--muted2);margin-top:3px}
+.klesson .kl-m{flex:none;font-size:12.5px;font-weight:800;color:var(--purple);white-space:nowrap}
+.klesson .chev{flex:none;color:var(--muted2);display:flex}
+.klesson.shamil{background:var(--soft);border-color:var(--line2)}
+.kall2{width:100%;min-height:50px;border-radius:15px;background:var(--card);color:var(--purple);border:1.5px solid var(--line2);font-size:14.5px;font-weight:800;margin-bottom:10px}
+.essay{margin-top:12px}
+.essay-tag{display:inline-block;font-size:11.5px;font-weight:800;color:var(--purple);background:var(--soft);border-radius:9px;padding:5px 10px;margin-bottom:10px}
+.essay-btn{width:100%;min-height:50px;border-radius:14px;background:var(--soft2);color:var(--purple);font-size:14.5px;font-weight:800;border:1px solid var(--line)}
+.essay-a{font-size:14.5px;line-height:1.95;color:var(--ink);background:var(--soft2);border:1px solid var(--line);border-radius:13px;padding:12px 14px}
+.essay-w{font-size:13px;line-height:1.9;color:var(--muted);margin-top:10px}
+@media (min-width:760px){
+  .klesson{min-height:66px;padding:13px 18px}
+  .klesson .kl-n{font-size:16px}
+  .klesson .kl-s{font-size:13px}
+  .klesson .kl-m{font-size:14.5px}
+  .kall2{min-height:56px;font-size:16px}
+  .essay-btn{min-height:56px;font-size:16px}
+  .essay-a{font-size:16px}
+  .essay-w{font-size:14.5px}
+}
 
 /* ---------- 2.33: the range picker ---------- */
 .rgsum{font-size:14px;font-weight:800;color:var(--purple);text-align:center;margin:2px 0 10px}
@@ -1875,6 +1902,7 @@ body.nums .wrap{padding-left:14px;padding-right:14px}
   }
  ]
 };</script>
+<script src="kayan.js"></script>
 <script>
 (function(){
 "use strict";
@@ -2535,7 +2563,7 @@ function loadBank(){
   })};
 }
 function bankAll(){ return BANK.questions; }
-function qById(id){ var a=bankAll(); for(var i=0;i<a.length;i++){ if(a[i].id===id) return a[i]; } return null; }
+function qById(id){ var a=bankAll(); for(var i=0;i<a.length;i++){ if(a[i].id===id) return a[i]; } try{ if(typeof KAYAN_Q!=="undefined" && KAYAN_Q[id]) return KAYAN_Q[id]; }catch(e){} return null; }
 function trialHidden(){ return !!state.trialOff; }
 function isTrial(q){ return !!q.trial; }
 function sameMedium(q){
@@ -2635,9 +2663,34 @@ function bankTitle(name){
 
 /* ---------------- كتاب كيان: نصوص / نحو / وحدات ---------------- */
 var KAYAN_UNITS=["الوحدة الأولى","الوحدة الثانية","الوحدة الثالثة","الوحدة الرابعة","الوحدة الخامسة","الوحدة السادسة"];
+var LSN_ORD=["الأول","الثاني","الثالث","الرابع","الخامس","السادس","السابع","الثامن","التاسع","العاشر","الحادي عشر","الثاني عشر","الثالث عشر","الرابع عشر","الخامس عشر"];
 function kayanBook(){ try{ if(typeof KAYAN_BANK!=="undefined" && KAYAN_BANK) return KAYAN_BANK; }catch(e){} return {}; }
-function kayanQs(branch,unit){ var b=kayanBook()[branch]||{}; return b[unit]||[]; }
-function kayanCount(branch){ var n=0; KAYAN_UNITS.forEach(function(u){ n+=kayanQs(branch,u).length; }); return n; }
+function kayanUnits(branch){ var b=kayanBook()[branch]; return (b&&b.units)?b.units:{}; }
+function kayanUnit(branch,unit){ return kayanUnits(branch)[unit]||null; }
+function kayanCount(branch){ var t=0,us=kayanUnits(branch); for(var k in us){ if(us.hasOwnProperty(k)) t+=us[k].q.length; } return t; }
+/* one object per question, built once and shared with the quiz */
+var KAYAN_Q={};
+function kayanQ(raw,branch,unit,lessons){
+  var q=KAYAN_Q[raw.i];
+  if(q) return q;
+  var ln = raw.l ? ((lessons&&lessons[raw.l-1])||"") : "الاختبارات الشاملة";
+  q={id:raw.i, subject:"كتاب كيان · "+branch, text:raw.t, choices:raw.c||[],
+     correct:(typeof raw.k==="number"?raw.k:-1), why:raw.w||"", essay:!!raw.e,
+     answer:raw.a||"", section:ln+(raw.p?" · صفحة "+arDigits(raw.p):""),
+     kayan:1, branch:branch, unit:unit, lesson:raw.l||0, set:raw.s||0};
+  KAYAN_Q[raw.i]=q;
+  return q;
+}
+function kayanQs(branch,unit){
+  var u=kayanUnit(branch,unit); if(!u||!u.q) return [];
+  var out=[];
+  for(var i=0;i<u.q.length;i++) out.push(kayanQ(u.q[i],branch,unit,u.lessons||[]));
+  return out;
+}
+function kayanLesson(branch,unit,li){ var u=kayanUnit(branch,unit); return (u&&u.lessons&&u.lessons[li-1])||""; }
+function kayanIn(qs,lesson,set){
+  return qs.filter(function(q){ return q.lesson===lesson && (set===undefined||q.set===set); });
+}
 function kayanTile(label,sub,attrs,count){
   return '<button class="etile" '+attrs+'>'
     + '<span class="et-n">'+esc(label)+'</span>'
@@ -2663,31 +2716,90 @@ function kayanExamsHTML(qs,per){
   });
   return html;
 }
+function kayanStart(ids,title){
+  if(!ids.length){ toast("مفيش أسئلة لسه"); return; }
+  startQuiz(ids,title,"bank");
+}
+function kayanLessonRow(branch,unit,li){
+  var qs=kayanQs(branch,unit), all=kayanIn(qs,li), ex=kayanIn(qs,li,1).length;
+  if(!all.length) return '';
+  var name = li? kayanLesson(branch,unit,li) : "الاختبارات الشاملة";
+  var label = li? ('الدرس '+LSN_ORD[li-1]+' · '+name) : name;
+  var sub = li? (ex? countLabel(ex)+' امتحانات ثانوية عامة' : '') : 'أسئلة على الوحدة كلها';
+  return '<button class="klesson'+(li?'':' shamil')+'" data-klesson="'+li+'">'
+    + '<span class="kl-t"><span class="kl-n">'+esc(label)+'</span>'+(sub?'<span class="kl-s">'+esc(sub)+'</span>':'')+'</span>'
+    + '<span class="kl-m">'+countLabel(all.length)+'</span>'
+    + '<span class="chev">'+chevSVG(16)+'</span>'
+    + '</button>';
+}
+function kayanUnitHTML(branch,unit,u){
+  var qs=kayanQs(branch,unit), n=qs.length, per=view.kper||30, parts=kayanSplit(qs,per);
+  var html='<div class="sec" style="margin-top:16px">'
+    + '<div class="sec-head"><h2>'+esc(unit)+'</h2><span class="hint">'+esc(branch)+'</span></div>'
+    + '<div class="panel kpanel">'
+    +   '<div class="krow"><span class="knm">عدد الأسئلة</span><b class="kn">'+(n?countLabel(n):'مفيش أسئلة لسه')+'</b></div>'
+    +   ((n && u && u.book && n<u.book)?'<div class="kbook">الكتاب فيه '+countLabel(u.book)+' · '+arDigits(u.book-n)+' مش متقريين في الملف المصدر</div>':'')
+    +   (n
+          ? '<button class="kall" data-kall="1">احلّهم كلهم · '+countLabel(n)+'</button>'
+            + '<div class="kor">أو قسّمهم امتحانات</div>'
+            + '<div class="label">عدد الأسئلة في الامتحان</div>'
+            + '<div class="field"><input id="k-per" type="number" min="1" max="200" inputmode="numeric" value="'+per+'"></div>'
+            + '<div class="ksum" id="k-sum">'+kayanSum(parts)+'</div>'
+            + '<div class="egrid" id="k-exams">'+kayanExamsHTML(qs,per)+'</div>'
+          : '<div class="ksub">الوحدة جاهزة في الهيكل، وأسئلتها لسه بتتحط.</div>')
+    + '</div></div>';
+  if(n){
+    var rows='';
+    var lessons=(u&&u.lessons)||[];
+    for(var i=0;i<lessons.length;i++) rows += kayanLessonRow(branch,unit,i+1);
+    rows += kayanLessonRow(branch,unit,0);
+    if(rows){
+      html += '<div class="sec"><div class="sec-head"><h2>الدروس</h2><span class="hint">'+arDigits(lessons.length)+' دروس</span></div>'
+        + '<div class="klessons">'+rows+'</div></div>';
+    }
+  }
+  return html;
+}
+function kayanLessonHTML(branch,unit,li){
+  var qs=kayanQs(branch,unit);
+  var all=kayanIn(qs,li), d=kayanIn(qs,li,0), e=kayanIn(qs,li,1);
+  var name = li? kayanLesson(branch,unit,li) : "الاختبارات الشاملة";
+  var title = li? ('الدرس '+LSN_ORD[li-1]+' · '+name) : name;
+  var ids=function(a){ return a.map(function(q){ return q.id; }); };
+  var html='<div class="sec" style="margin-top:16px">'
+    + '<div class="sec-head"><h2>'+esc(title)+'</h2><span class="hint">'+countLabel(all.length)+'</span></div>'
+    + '<div class="panel kpanel">'
+    +   '<div class="krow"><span class="knm">عدد الأسئلة</span><b class="kn">'+countLabel(all.length)+'</b></div>';
+  if(d.length){
+    html += '<button class="kall" data-kset="0">احلّ تدريبات الدرس · '+countLabel(d.length)+'</button>';
+  }
+  if(e.length){
+    html += '<button class="kall2" data-kset="1">امتحانات الثانوية العامة · '+countLabel(e.length)+'</button>';
+  }
+  if(d.length && e.length){
+    html += '<button class="kall" data-kset="all">احلّ الدرس كله · '+countLabel(all.length)+'</button>';
+  }
+  html += '</div></div>';
+  return html;
+}
 function renderKayan(){
   var name=view.bankSub, s=subjectByName(name);
-  if(!s){ view.kayan=null; view.kbranch=null; view.kunit=null; return renderBank(); }
+  if(!s){ view.kayan=null; view.kbranch=null; view.kunit=null; view.klesson=null; return renderBank(); }
+  var crumb=esc(subjLabel(s.name));
+  if(view.kbranch) crumb += ' · '+esc(view.kbranch);
+  if(view.kbranch && view.kunit!==null && view.kunit!==undefined && KAYAN_UNITS[view.kunit]) crumb += ' · '+esc(KAYAN_UNITS[view.kunit]);
   var html='<div class="subhead">'
     + '<button class="back" data-kback="1" aria-label="رجوع">'+chevSVG(18)+'</button>'
     + '<span class="ph">'+subjectArt(s,46)+'</span>'
-    + '<div class="subhead-t"><b>كتاب كيان</b><i>'+esc(subjLabel(s.name))+(view.kbranch?' · '+esc(view.kbranch):'')+'</i></div>'
+    + '<div class="subhead-t"><b>كتاب كيان</b><i>'+crumb+'</i></div>'
     + '</div>';
   if(view.kbranch && view.kunit!==null && view.kunit!==undefined && KAYAN_UNITS[view.kunit]){
-    var unit=KAYAN_UNITS[view.kunit], qs=kayanQs(view.kbranch,unit);
-    var per=view.kper||30;
-    var parts=kayanSplit(qs,per);
-    html += '<div class="sec" style="margin-top:16px">'
-      + '<div class="sec-head"><h2>'+esc(unit)+'</h2><span class="hint">'+esc(view.kbranch)+'</span></div>'
-      + '<div class="panel kpanel">'
-      +   '<div class="krow"><span class="knm">عدد الأسئلة</span><b class="kn">'+(qs.length?countLabel(qs.length):'مفيش أسئلة لسه')+'</b></div>'
-      +   (qs.length
-            ? '<button class="kall" data-kall="1">احلّهم كلهم · '+countLabel(qs.length)+'</button>'
-              + '<div class="kor">أو قسّمهم امتحانات</div>'
-              + '<div class="label">عدد الأسئلة في الامتحان</div>'
-              + '<div class="field"><input id="k-per" type="number" min="1" max="200" inputmode="numeric" value="'+per+'"></div>'
-              + '<div class="ksum" id="k-sum">'+kayanSum(parts)+'</div>'
-              + '<div class="egrid" id="k-exams">'+kayanExamsHTML(qs,per)+'</div>'
-            : '<div class="ksub">الوحدة جاهزة في الهيكل، وأسئلتها لسه بتتحط. أول ما تتحط هتلاقيها هنا، وتقدر تقسّمها امتحانات بالعدد اللي تكتبه.</div>')
-      + '</div></div>';
+    var unit=KAYAN_UNITS[view.kunit];
+    if(view.klesson!==null && view.klesson!==undefined){
+      html += kayanLessonHTML(view.kbranch,unit,view.klesson);
+    } else {
+      html += kayanUnitHTML(view.kbranch,unit,kayanUnit(view.kbranch,unit));
+    }
   } else if(view.kbranch){
     html += '<div class="sec" style="margin-top:16px">'
       + '<div class="sec-head"><h2>'+esc(view.kbranch)+'</h2><span class="hint">'+arDigits(KAYAN_UNITS.length)+' وحدات</span></div>'
@@ -2895,11 +3007,11 @@ function renderQuiz(){
   var q=qById(quiz.ids[quiz.i]);
   if(!q){ quiz.done=true; return renderQuizDone(); }
   var total=quiz.ids.length, n=quiz.i+1, starred=isStarred(q.id);
-  var opts=q.choices.map(function(c,i){
+  var opts=q.essay?'':q.choices.map(function(c,i){
     return '<button class="opt'+(i===quiz.picked?" on":"")+'" data-opt="'+i+'">'
       + '<span class="rd">✓</span><span class="tx" dir="auto">'+esc(c)+'</span></button>';
   }).join("");
-  var numBox='<div class="qnbox" aria-label="أرقام الأسئلة">'+quiz.ids.map(function(id,idx){
+  var numBox=(total>120)?'':'<div class="qnbox" aria-label="أرقام الأسئلة">'+quiz.ids.map(function(id,idx){
       var a=quiz.answers[idx], blank=(a===null||a===undefined);
       var rec=recOf(id), done=!blank || !!(rec && rec.sub);
       return '<button class="qnum'+(idx===quiz.i?" on":"")+(done?" ans":"")+'" data-qjump="'+idx+'">'+(idx+1)+'</button>';
@@ -2914,7 +3026,7 @@ function renderQuiz(){
     + '<div class="qcard">'
     +   (q.section?'<span class="tag">'+esc(q.section)+'</span>':'')
     +   '<div class="qt" dir="auto">'+esc(q.text)+'</div>'
-    +   '<div class="opts">'+opts+'</div>'
+    +   (q.essay? essayHTML(q) : '<div class="opts">'+opts+'</div>')
     + '</div>';
   mathify(el("quiz-body"));
   mathify(el("qfoot-in"));
@@ -2922,6 +3034,16 @@ function renderQuiz(){
       '<button class="next" data-submit="1">'
       + (quiz.i+1>=total ? "خلصت .. شوف النتيجة" : "التالي") + '</button>';
   el("qfoot").hidden=false;
+}
+/* a question with no options: the book's model answer is shown on request */
+function essayHTML(q){
+  return '<div class="essay">'
+    + '<div class="essay-tag">سؤال مقالي · مفيش اختيارات</div>'
+    + (quiz.revealed
+        ? (q.answer?'<div class="essay-a" dir="auto">'+esc(q.answer)+'</div>':'')
+          + (q.why?'<p class="essay-w" dir="auto">'+esc(q.why)+'</p>':'')
+        : '<button class="essay-btn" data-essay-reveal="1">شوف الإجابة النموذجية</button>')
+    + '</div>';
 }
 function feedbackHTML(q){
   var ok=quiz.picked===q.correct;
@@ -2932,6 +3054,14 @@ function feedbackHTML(q){
     + '</div>';
 }
 function resultRowHTML(q,idx){
+  if(q.essay){
+    return '<div class="resrow sk">'
+      + '<div class="rh"><span class="rn">'+(idx+1)+'</span><span class="rt" dir="auto">'+esc(q.text)+'</span>'
+      +   '<span class="rtag sk">مقالي</span></div>'
+      + (q.answer?'<p class="why" dir="auto">'+esc(q.answer)+'</p>':'')
+      + (q.why?'<p class="why" dir="auto">'+esc(q.why)+'</p>':'')
+      + '</div>';
+  }
   var picked=quiz.answers[idx];
   var skipped=(picked===undefined||picked===null);
   var ok=!skipped && picked===q.correct;
@@ -2978,14 +3108,15 @@ function renderQuizDone(){
   document.body.classList.remove("reviewmode");
   document.body.classList.remove("nums");
   /* Count from the answers themselves, never from running counters. */
-  var __r=0,__w=0,__u=0;
+  var __r=0,__w=0,__u=0,__e=0;
   quiz.ids.forEach(function(id,i){
     var a=quiz.answers[i];
+    if(a==="e"){ __e++; return; }
     if(a===null || a===undefined){ __u++; return; }
     var qq=qById(id);
     if(qq && a===qq.correct) __r++; else __w++;
   });
-  quiz.result={right:__r,wrong:__w,unanswered:__u};
+  quiz.result={right:__r,wrong:__w,unanswered:__u,essay:__e};
   var __perfect = quiz.result.right>0 && quiz.result.right===quiz.ids.length && quiz.result.wrong===0 && quiz.result.unanswered===0;
   if(__perfect) setTimeout(function(){
     var card=document.querySelector("#quiz-body .qcard");
@@ -2995,7 +3126,7 @@ function renderQuizDone(){
     celebrate();
   },60);
   var r=quiz.result, total=quiz.ids.length;
-  if(r.right+r.wrong+r.unanswered!==total){ r.unanswered=Math.max(0,total-r.right-r.wrong); }
+  if(r.right+r.wrong+r.unanswered+(r.essay||0)!==total){ r.unanswered=Math.max(0,total-r.right-r.wrong-(r.essay||0)); }
   var rows=quiz.ids.map(function(id,idx){
     var q=qById(id);
     return q?resultRowHTML(q,idx):'';
@@ -3009,6 +3140,7 @@ function renderQuizDone(){
     +     '<div class="tile"><b style="color:var(--green)">'+r.right+'</b><span>صح</span></div>'
     +     '<div class="tile"><b style="color:#E0505F">'+r.wrong+'</b><span>غلط</span></div>'
     +     '<div class="tile"><b>'+r.unanswered+'</b><span>بدون إجابة</span></div>'
+    +     (r.essay?'<div class="tile"><b>'+r.essay+'</b><span>مقالي</span></div>':'')
     +   '</div>'
     +   '<div class="btns"><button class="btn" data-quiz-exit="1">رجوع</button>'
     +     (r.wrong?'<button class="btn primary" data-goto="wrong">راجع أخطائي</button>':'')
@@ -3045,6 +3177,7 @@ function commitQuiz(){
 function submitAnswer(){
   if(!quiz || quiz.done) return;
   var q=qById(quiz.ids[quiz.i]); if(!q) return;
+  if(q.essay){ quiz.answers[quiz.i]="e"; advanceQuiz(); return; }
   if(quiz.picked===null){
     quiz.answers[quiz.i]=null;
     quiz.result.unanswered++;
@@ -3240,26 +3373,39 @@ document.addEventListener("click",function(ev){
 
   if(t.closest("[data-bank-back]")){ if(view.examsOpen){ view.examsOpen=false; renderSubjectScreen(); return; } view.bankSub=null; renderBank(); return; }
   var exo=t.closest("[data-exams-open]"); if(exo){ view.examsOpen=true; renderSubjectScreen(); return; }
-  var kb=t.closest("[data-kayan]"); if(kb){ view.kayan="branch"; view.kbranch=null; view.kunit=null; return renderKayan(); }
-  var kbr=t.closest("[data-kbranch]"); if(kbr){ view.kbranch=kbr.getAttribute("data-kbranch"); view.kunit=null; return renderKayan(); }
-  var ku=t.closest("[data-kunit]"); if(ku){ view.kunit=parseInt(ku.getAttribute("data-kunit"),10); return renderKayan(); }
+  var kb=t.closest("[data-kayan]"); if(kb){ view.kayan="branch"; view.kbranch=null; view.kunit=null; view.klesson=null; return renderKayan(); }
+  var kbr=t.closest("[data-kbranch]"); if(kbr){ view.kbranch=kbr.getAttribute("data-kbranch"); view.kunit=null; view.klesson=null; return renderKayan(); }
+  var ku=t.closest("[data-kunit]"); if(ku){ view.kunit=parseInt(ku.getAttribute("data-kunit"),10); view.klesson=null; return renderKayan(); }
+  var kls=t.closest("[data-klesson]"); if(kls){ view.klesson=parseInt(kls.getAttribute("data-klesson"),10); return renderKayan(); }
   var kback=t.closest("[data-kback]"); if(kback){
-    if(view.kunit!==null && view.kunit!==undefined) view.kunit=null;
+    if(view.klesson!==null && view.klesson!==undefined) view.klesson=null;
+    else if(view.kunit!==null && view.kunit!==undefined) view.kunit=null;
     else if(view.kbranch) view.kbranch=null;
     else { view.kayan=null; return renderSubjectScreen(); }
     return renderKayan();
   }
   var kall=t.closest("[data-kall]"); if(kall){
-    var allQs=kayanQs(view.kbranch,KAYAN_UNITS[view.kunit]||"");
-    if(allQs.length) startQuiz(allQs.map(function(x){return x.id;}), "كتاب كيان · "+view.kbranch+" · "+(KAYAN_UNITS[view.kunit]||""), "bank");
+    var uNm=KAYAN_UNITS[view.kunit]||"";
+    var allQs=kayanQs(view.kbranch,uNm);
+    kayanStart(allQs.map(function(x){return x.id;}), "كتاب كيان · "+view.kbranch+" · "+uNm);
+    return;
+  }
+  var kset=t.closest("[data-kset]"); if(kset){
+    var uNm2=KAYAN_UNITS[view.kunit]||"", li=view.klesson;
+    var uqs=kayanQs(view.kbranch,uNm2);
+    var pick=kset.getAttribute("data-kset");
+    var got = pick==="all" ? kayanIn(uqs,li) : kayanIn(uqs,li,parseInt(pick,10));
+    var lname = li? ("الدرس "+LSN_ORD[li-1]) : "الاختبارات الشاملة";
+    kayanStart(got.map(function(x){return x.id;}), "كتاب كيان · "+view.kbranch+" · "+uNm2+" · "+lname);
     return;
   }
   var kex=t.closest("[data-kexam]"); if(kex){
-    var kqs=kayanQs(view.kbranch,KAYAN_UNITS[view.kunit]||"");
+    var uNm3=KAYAN_UNITS[view.kunit]||"";
+    var kqs=kayanQs(view.kbranch,uNm3);
     var part=kayanSplit(kqs, view.kper||30)[parseInt(kex.getAttribute("data-kexam"),10)];
     if(part){
       var ids=kqs.slice(part.from, part.from+part.size).map(function(x){return x.id;});
-      startQuiz(ids, "كتاب كيان · "+view.kbranch+" · "+(KAYAN_UNITS[view.kunit]||""), "bank");
+      kayanStart(ids, "كتاب كيان · "+view.kbranch+" · "+uNm3+" · امتحان "+(parseInt(kex.getAttribute("data-kexam"),10)+1));
     }
     return;
   }
@@ -3331,6 +3477,8 @@ document.addEventListener("click",function(ev){
     return;
   }
 
+  var er=t.closest("[data-essay-reveal]");
+  if(er && quiz){ quiz.revealed=true; renderQuiz(); return; }
   var opt=t.closest("[data-opt]");
   if(opt && quiz && !quiz.revealed){
     quiz.picked=parseInt(opt.getAttribute("data-opt"),10);

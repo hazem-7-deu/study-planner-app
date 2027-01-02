@@ -328,6 +328,10 @@ body.quizmode .wrap{padding-bottom:120px}
 .sectog{flex:none;width:26px;height:26px;border-radius:9px;background:var(--soft2);color:var(--muted);display:grid;place-items:center}
 .sectog svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}
 .sectog.on svg{transform:rotate(90deg)}
+#qtimer.qt{color:var(--muted);font-size:12.5px}
+#qtimer.qt.low{color:#b42318}
+#qtimer.qt.over{color:#b42318}
+.tnote.timeup{background:var(--red-soft);color:#b42318;border-radius:12px;padding:9px 11px;font-size:12.5px;line-height:1.7;margin-bottom:8px}
 
 
 /* ---------- small links ---------- */
@@ -392,6 +396,14 @@ body.setupmode .wrap{padding-bottom:40px}
   #v-subjects .head,#v-subjects #s-add{grid-column:1/-1}
   /* the old two-pane calendar/stats grid is gone: #v-cal lays out in .calwrap now */
   .grid6{grid-template-columns:repeat(6,1fr)}
+  /* a tablet should not waste the top of the screen: one header line, and the question starts
+     right under it instead of behind a stack of labels and an empty control row */
+  .qtop{padding:8px 2px 0}
+  .qtop .mid{display:flex;align-items:center;justify-content:center;gap:10px}
+  .qtop .mid b,.qtop .mid span{display:inline;margin-top:0;font-size:12.5px}
+  .qprog{margin:8px 2px 0}
+  .qcard{margin-top:10px}
+  .qcard .qhead2{margin:0 0 4px}
   .qcard{max-width:760px;margin-left:auto;margin-right:auto}
   .qcard .opts{display:grid;grid-template-columns:1fr 1fr;gap:9px}
   .qcard .opt{margin-top:0}
@@ -511,7 +523,7 @@ body.setupmode .wrap{padding-bottom:40px}
 }
 /* ---------- first-run screen: two columns on a wide, short viewport ---------- */
 @media (min-width:700px){
-  .setup{max-width:920px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) 430px;column-gap:40px;align-items:center;padding-top:10px;min-height:calc(100vh - 60px);align-content:center}
+  .setup{max-width:920px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) 430px;column-gap:40px;align-items:start;padding-top:22px;min-height:0;align-content:start}
   .setup .setup-mark,.setup .setup-hi,.setup .setup-h,.setup .setup-p,.setup .label,.setup .field{grid-column:1}
   .setup .labelrow,.setup .setup-grid,.setup .setup-go,.setup .setup-note{grid-column:2}
   .setup .setup-grid{grid-template-columns:repeat(4,1fr);gap:10px}
@@ -2528,7 +2540,7 @@ function calHTML(y,m,selKey,scope){
   return head+'<div class="cal-grid">'+wds+body+'</div>';
 }
 /* ---------------- question bank + quiz ---------------- */
-var APP_VERSION="2.55";
+var APP_VERSION="2.56";
 var BANK={version:1,questions:[]};
 /* one photograph per subject; a subject without one falls back to its icon */
 /* one drawn symbol per subject, in the same family as the reference's graphics */
@@ -2866,7 +2878,7 @@ function kayanDeal(qs,per,seed){
    EXAM_SHORT_LAST=true  - exams of exactly `per`, and the last one carries the remainder, short.
    kayanSplit drives both the tile counts and kayanDeal's buckets, so the number on the tile is
    always the number of questions he actually gets. */
-var EXAM_SHORT_LAST=true;
+var EXAM_SHORT_LAST=false;
 function kayanSplit(qs,per){
   per=Math.max(1,per||30);
   var n=qs.length; if(!n) return [];
@@ -3216,7 +3228,9 @@ function startQuiz(ids, subject, from, review, mode){
   quiz={ids:ids, i:0, subject:subject||"", from:from||"bank", picked:null, revealed:false, qs:qScaleLoad(),
         answers:{}, result:{right:0,wrong:0,unanswered:0}, done:false,
         review:!!review, pendingSubmit:false, blanks:[], mode:(mode==="exam"?"exam":"step"),
-        fb:null, started:Date.now()};
+        fb:null, started:Date.now(),
+        /* a minute and a half a question, whatever the set: a lesson, a unit or a generated exam */
+        limit:Math.max(60, ids.length*90), timeUp:false};
   document.body.classList.toggle("reviewmode",!!review);
   /* the number strip belongs to exam mode only */
   if(quiz.mode==="exam") document.body.classList.add("nums");
@@ -3231,16 +3245,33 @@ function startQuiz(ids, subject, from, review, mode){
   try{ history.pushState({quiz:1},""); }catch(e){}
 }
 var quizTimerId=null;
+function quizLimit(q){ return Math.max(60,(q&&q.limit)||((q&&q.ids?q.ids.length:1)*90)); }
+function quizRemaining(){
+  if(!quiz) return 0;
+  var spent=Math.floor((Date.now()-(quiz.started||Date.now()))/1000);
+  return Math.max(0, quizLimit(quiz)-spent);
+}
+function clockText(secs){
+  var h=Math.floor(secs/3600), m=Math.floor((secs%3600)/60), r=secs%60, out="";
+  if(h) out+=h+":";
+  out+=(m<10&&h?"0":"")+m+":"+(r<10?"0":"")+r;
+  return out;
+}
 function quizTimerTick(){
   var t=document.getElementById("qtimer");
-  if(!t||!quiz) return;
-  var secs=Math.max(0,Math.floor((Date.now()-(quiz.started||Date.now()))/1000));
-  var m=Math.floor(secs/60), r=secs%60;
-  t.textContent=(m<10?"0":"")+m+":"+(r<10?"0":"")+r;
+  if(!quiz) return;
+  var left=quizRemaining();
+  if(t) t.textContent=clockText(left);
+  if(t) t.className="qt"+(left<=300?" low":"")+(left<=0?" over":"");
+  if(left<=0 && !quiz.timeUp){
+    quiz.timeUp=true;
+    toast("خلص الوقت");
+    if(!quiz.done) renderQuiz();
+  }
 }
 function startQuizTimer(){
   if(quizTimerId){ clearInterval(quizTimerId); quizTimerId=null; }
-  if(quiz && quiz.mode==="exam"){ quizTimerTick(); quizTimerId=setInterval(quizTimerTick,1000); }
+  if(quiz){ quizTimerTick(); quizTimerId=setInterval(quizTimerTick,1000); }
 }
 function renderQuiz(){
   if(!quiz) return;
@@ -3267,7 +3298,7 @@ function renderQuiz(){
   el("quiz-body").innerHTML = numBox +
       '<div class="qtop">'
     +   '<button class="qback" data-quiz-exit="1" aria-label="رجوع"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>'
-    +   '<div class="mid"><b>'+esc(quiz.subject||"سؤال")+'</b><span>السؤال <span dir="ltr">'+n+'/'+total+'</span></span>'+(quiz.mode==="exam"?'<span id="qtimer" style="direction:ltr;font-variant-numeric:tabular-nums;font-weight:700"></span>':'')+'</div>'
+    +   '<div class="mid"><b>'+esc(quiz.subject||"سؤال")+'</b><span>السؤال <span dir="ltr">'+n+'/'+total+'</span></span>'+'<span id="qtimer" class="qt" style="direction:ltr;font-variant-numeric:tabular-nums;font-weight:700"></span></div>'
     +   '<button class="qstar'+(starred?" on":"")+'" data-star="'+q.id+'" aria-label="أسئلة مميزة">'+iconSVG("star",19)+'</button>'
     + '</div>'
     + '<div class="qprog"><i style="width:'+Math.round(n*100/total)+'%"></i></div>'
@@ -3283,6 +3314,7 @@ function renderQuiz(){
     +       '<button class="qz" data-qzoom="1" aria-label="تكبير الخط"'+(qscale>=2.2?' disabled':'')+'>A+</button>'
     +     '</div>'
     +   '</div>'
+    +   (quiz.timeUp?'<div class="tnote timeup" dir="auto"><b>خلص الوقت.</b> الوقت المخصص للسؤال ده كان '+clockText(quizLimit(quiz))+' (دقيقة ونص لكل سؤال). تقدر تسلّم اللي حليته، أو تكمّل براحتك — مفيش حاجة اتقفلت.</div>':'')
     +   '<div class="qt" dir="auto">'+esc(q.text)+'</div>'
     +   (q.underline?'<div class="tnote">السؤال ده في الكتاب فيه كلمة تحتها خط. النص مكتوب زي ما هو، فشوف الكلمة اللي تحتها خط في الكتاب.</div>':'') + (q.essay? essayHTML(q) : '<div class="opts">'+opts+'</div>'
          + (q.textOnly?'<div class="tnote">'+(q.noAnswer?'إجابة السؤال ده لسه ما اتكتبتش في كتيّب الإجابات.':('<b>الإجابة:</b> '+esc(q.answer)))+'</div>':''))
@@ -4499,7 +4531,9 @@ function renderNoteFolders(){
   var all=state.notes||[];
   if(noteFolder && !folderName(noteFolder)) noteFolder=null;
   function count(fid){ var c=0; all.forEach(function(n){ if((n.f||null)===fid) c++; }); return c; }
-  var html='<button class="nfchip'+(noteFolder?"":" on")+'" data-nf="">كل الملاحظات <span class="nfc">'+all.length+'</span></button>';
+  /* the outer list is «ملاحظات» and holds only the notes that are in no folder: one note, one place */
+  var unfiled=0; all.forEach(function(n){ if(!n.f) unfiled++; });
+  var html='<button class="nfchip'+(noteFolder?"":" on")+'" data-nf="">ملاحظات <span class="nfc">'+unfiled+'</span></button>';
   noteFolders().forEach(function(f){
     html+='<button class="nfchip'+(noteFolder===f.id?" on":"")+'" data-nf="'+f.id+'">'+esc(f.name)+' <span class="nfc">'+count(f.id)+'</span></button>';
   });
@@ -4521,12 +4555,14 @@ function renderNotes(){
   var all=(state.notes||[]).slice().sort(function(a,b){ return (b.at||0)-(a.at||0); });
   var ids={}; all.forEach(function(n){ ids[n.id]=1; });
   if(delNoteId && !ids[delNoteId]) delNoteId=null;
-  var list=noteFolder?all.filter(function(n){ return (n.f||null)===noteFolder; }):all;
+  var list=noteFolder?all.filter(function(n){ return (n.f||null)===noteFolder; })
+                     :all.filter(function(n){ return !n.f; });
   if(!list.length){
     box.innerHTML='<div class="nempty">'
       + '<span class="neic"><svg viewBox="0 0 24 24"><path d="M6.5 3.5h7.6L20 9.4V20a1.5 1.5 0 0 1-1.5 1.5h-12A1.5 1.5 0 0 1 5 20V5a1.5 1.5 0 0 1 1.5-1.5z"/><path d="M14 3.6V9.5h5.8"/><path d="M8.7 13.2h6.6M8.7 16.6h4.3"/></svg></span>'
-      + (noteFolder?'<b>المجلد ده فاضي</b><span>اكتب ملاحظة فوق وهتتحفظ جواه، أو انقل له ملاحظة من «كل الملاحظات».</span></div>'
-                 :'<b>مفيش ملاحظات لسه</b><span>اكتب أول ملاحظة فوق، وهتلاقيها هنا في أي وقت.</span></div>');
+      + (noteFolder?'<b>المجلد ده فاضي</b><span>اكتب ملاحظة فوق وهتتحفظ جواه، أو انقل له ملاحظة من «ملاحظات».</span></div>'
+                 :((state.notes||[]).length?'<b>مفيش ملاحظات برة المجلدات</b><span>ملاحظاتك كلها في المجلدات. افتح مجلد تشوفها، أو اكتب ملاحظة جديدة هنا.</span></div>'
+                 :'<b>مفيش ملاحظات لسه</b><span>اكتب أول ملاحظة فوق، وهتلاقيها هنا في أي وقت.</span></div>'));
     return;
   }
   box.innerHTML=list.map(function(n){

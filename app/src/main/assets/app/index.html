@@ -2504,7 +2504,7 @@ function calHTML(y,m,selKey,scope){
   return head+'<div class="cal-grid">'+wds+body+'</div>';
 }
 /* ---------------- question bank + quiz ---------------- */
-var APP_VERSION="2.50";
+var APP_VERSION="2.51";
 var BANK={version:1,questions:[]};
 /* one photograph per subject; a subject without one falls back to its icon */
 /* one drawn symbol per subject, in the same family as the reference's graphics */
@@ -2846,7 +2846,28 @@ function kayanExamsHTML(qs,per){
 }
 function kayanStart(ids,title){
   if(!ids.length){ toast("مفيش أسئلة لسه"); return; }
-  startQuiz(ids,title,"bank");
+  askMode(ids,title);
+}
+
+/* he picks how he wants to solve before anything starts: a timed exam, or a question at a time */
+function askMode(ids,title){
+  var old=document.getElementById('sp-mode'); if(old) old.parentNode.removeChild(old);
+  var box=document.createElement('div');
+  box.id='sp-mode';
+  box.setAttribute('style','position:fixed;inset:0;z-index:60;background:rgba(29,26,43,.45);display:flex;align-items:flex-end');
+  box.innerHTML='<div style="width:100%;background:#fff;border-radius:24px 24px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));font-family:inherit;direction:rtl">'
+    + '<div style="font-weight:800;font-size:16px;margin-bottom:4px">تحل إزاي؟</div>'
+    + '<div style="color:#6b6580;font-size:12.5px;margin-bottom:14px">'+esc(title||'')+'</div>'
+    + '<button id="sp-mode-exam" style="width:100%;text-align:right;border:0;border-radius:16px;padding:14px;margin-bottom:10px;background:#efeaff;font:700 14px inherit;color:#2a2340">امتحان<div style="font:400 12px inherit;color:#6b6580;margin-top:3px">تحل كل الأسئلة وتسلّم في الآخر، وفيه مؤقت، وتشوف الغلط بعد التسليم</div></button>'
+    + '<button id="sp-mode-step" style="width:100%;text-align:right;border:0;border-radius:16px;padding:14px;background:#f4f1ff;font:700 14px inherit;color:#2a2340">سؤال بسؤال<div style="font:400 12px inherit;color:#6b6580;margin-top:3px">كل سؤال بيتصحح فورًا قبل اللي بعده</div></button>'
+    + '<button id="sp-mode-cancel" style="width:100%;border:0;background:none;padding:12px;color:#8b849c;font:600 13px inherit">إلغاء</button>'
+    + '</div>';
+  document.body.appendChild(box);
+  var close=function(){ if(box.parentNode) box.parentNode.removeChild(box); };
+  document.getElementById('sp-mode-exam').onclick=function(){ close(); startQuiz(ids,title,"bank",false,"exam"); };
+  document.getElementById('sp-mode-step').onclick=function(){ close(); startQuiz(ids,title,"bank",false,"step"); };
+  document.getElementById('sp-mode-cancel').onclick=close;
+  box.onclick=function(ev){ if(ev.target===box) close(); };
 }
 function kayanLessonRow(branch,unit,li){
   var qs=kayanQs(branch,unit), all=kayanIn(qs,li), ex=kayanIn(qs,li,1).length;
@@ -3129,21 +3150,37 @@ var QSCALE_KEY="kayan_qscale";
 function qScaleLoad(){ var v=0; try{ v=parseFloat(localStorage.getItem(QSCALE_KEY)); }catch(e){} return (v>=0.8&&v<=2.2)?v:1; }
 function qScaleSave(v){ try{ localStorage.setItem(QSCALE_KEY,String(v)); }catch(e){} }
 function quizQs(){ return (quiz&&quiz.qs)||1; }
-function startQuiz(ids, subject, from, review){
+function startQuiz(ids, subject, from, review, mode){
   ids=(ids||[]).filter(function(id){ return !!qById(id); });
   if(!ids.length){ toast("مفيش أسئلة لسه"); return; }
   quiz={ids:ids, i:0, subject:subject||"", from:from||"bank", picked:null, revealed:false, qs:qScaleLoad(),
         answers:{}, result:{right:0,wrong:0,unanswered:0}, done:false,
-        review:!!review, pendingSubmit:false, blanks:[]};
+        review:!!review, pendingSubmit:false, blanks:[], mode:(mode==="exam"?"exam":"step"),
+        fb:null, started:Date.now()};
   document.body.classList.toggle("reviewmode",!!review);
-  document.body.classList.add("nums");
+  /* the number strip belongs to exam mode only */
+  if(quiz.mode==="exam") document.body.classList.add("nums");
+  else document.body.classList.remove("nums");
   quizReturn=(from==="wrong")?"wrong":(from==="star")?"star":"bank";
   quiz.snap=JSON.stringify(state.quiz||{});
   quiz.pending={};
   qExitOpen=false;
   setView("quiz");
   renderQuiz();
+  startQuizTimer();
   try{ history.pushState({quiz:1},""); }catch(e){}
+}
+var quizTimerId=null;
+function quizTimerTick(){
+  var t=document.getElementById("qtimer");
+  if(!t||!quiz) return;
+  var secs=Math.max(0,Math.floor((Date.now()-(quiz.started||Date.now()))/1000));
+  var m=Math.floor(secs/60), r=secs%60;
+  t.textContent=(m<10?"0":"")+m+":"+(r<10?"0":"")+r;
+}
+function startQuizTimer(){
+  if(quizTimerId){ clearInterval(quizTimerId); quizTimerId=null; }
+  if(quiz && quiz.mode==="exam"){ quizTimerTick(); quizTimerId=setInterval(quizTimerTick,1000); }
 }
 function renderQuiz(){
   if(!quiz) return;
@@ -3163,7 +3200,7 @@ function renderQuiz(){
   el("quiz-body").innerHTML = numBox +
       '<div class="qtop">'
     +   '<button class="qback" data-quiz-exit="1" aria-label="رجوع"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>'
-    +   '<div class="mid"><b>'+esc(quiz.subject||"سؤال")+'</b><span>السؤال <span dir="ltr">'+n+'/'+total+'</span></span></div>'
+    +   '<div class="mid"><b>'+esc(quiz.subject||"سؤال")+'</b><span>السؤال <span dir="ltr">'+n+'/'+total+'</span></span>'+(quiz.mode==="exam"?'<span id="qtimer" style="direction:ltr;font-variant-numeric:tabular-nums;font-weight:700"></span>':'')+'</div>'
     +   '<button class="qstar'+(starred?" on":"")+'" data-star="'+q.id+'" aria-label="أسئلة مميزة">'+iconSVG("star",19)+'</button>'
     + '</div>'
     + '<div class="qprog"><i style="width:'+Math.round(n*100/total)+'%"></i></div>'
@@ -3179,12 +3216,14 @@ function renderQuiz(){
     +   '<div class="qt" dir="auto">'+esc(q.text)+'</div>'
     +   (q.underline?'<div class="tnote">السؤال ده في الكتاب فيه كلمة تحتها خط. النص مكتوب زي ما هو، فشوف الكلمة اللي تحتها خط في الكتاب.</div>':'')   (q.essay? essayHTML(q) : '<div class="opts">'+opts+'</div>'
          + (q.textOnly?'<div class="tnote">'+(q.noAnswer?'إجابة السؤال ده لسه ما اتكتبتش في كتيّب الإجابات، فمش هيتصحّح.':'إجابة السؤال ده '+(q.unverified?'من ملفك، لسه ما اتراجعتش على كتيّب الإجابات':'مكتوبة في الكتاب كلامًا، مش اختيار')+'. هتلاقيها في صفحة النتيجة.')+'</div>':''))
+    + ((quiz.mode==="step" && quiz.revealed && quiz.fb) ? ('<div class="tnote" style="font-weight:700;color:'+(quiz.fb.ok?'#1a7f37':'#b42318')+'">'+(quiz.fb.ok?'إجابة صح ✓':('إجابة غلط ✗'+(quiz.fb.right!==null&&q.choices&&q.choices[quiz.fb.right]?' — الصح: '+esc(q.choices[quiz.fb.right]):'')))+'</div>') : '')
     + '</div>';
   el("quiz-body").style.setProperty("--qs", qscale);
   mathify(el("quiz-body"));
   mathify(el("qfoot-in"));
+  var stepNext=(quiz.mode==="step" && quiz.revealed);
   el("qfoot-in").innerHTML =
-      '<button class="next" data-submit="1">'
+      '<button class="next" '+(stepNext?'data-advance="1"':'data-submit="1"')+'>'
       + (quiz.i+1>=total ? "خلصت .. شوف النتيجة" : "التالي") + '</button>';
   el("qfoot").hidden=false;
 }
@@ -3372,6 +3411,13 @@ function submitAnswer(){
   pendingRecord(q.id,{s:ok?"correct":"wrong", at:todayKey(), n:(prev.n||0)+1, a:(ok?null:quiz.picked)});
   quiz.answers[quiz.i]=quiz.picked;
   if(ok) quiz.result.right++; else quiz.result.wrong++;
+  /* question by question: he sees the correction now, then taps once more for the next question */
+  if(quiz.mode==="step"){
+    quiz.revealed=true;
+    quiz.fb={ok:ok, right:(typeof q.correct==="number"?q.correct:null)};
+    renderQuiz();
+    return;
+  }
   advanceQuiz();
 }
 function blankIndexes(){
@@ -3419,6 +3465,7 @@ function advanceQuiz(){
   window.scrollTo(0,0);
 }
 function exitQuiz(){
+  if(quizTimerId){ clearInterval(quizTimerId); quizTimerId=null; }
   quiz=null;
   document.body.classList.remove("reviewmode");
   document.body.classList.remove("nums");
@@ -3661,7 +3708,7 @@ document.addEventListener("click",function(ev){
     var exSub=exRow.getAttribute("data-exam-sub"), exN=parseInt(exRow.getAttribute("data-exam"),10);
     var exIds=examQuestions(exSub,exN).map(function(q){ return q.id; });
     if(!exIds.length){ toast("الامتحان ده لسه فاضي، هيتحط قريب"); return; }
-    startQuiz(exIds,exSub+" · امتحان "+exN,"exam");
+    askMode(exIds,exSub+" · امتحان "+exN);
     return;
   }
 
@@ -3670,7 +3717,7 @@ document.addEventListener("click",function(ev){
     var adSub=addRow.getAttribute("data-addset-sub");
     var adIds=qsForName(adSub).map(function(q){ return q.id; });
     if(!adIds.length){ toast("مفيش أسئلة في "+adSub+" لسه"); return; }
-    startQuiz(adIds,adSub,"bank");
+    askMode(adIds,adSub);
     return;
   }
 

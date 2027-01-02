@@ -2504,7 +2504,7 @@ function calHTML(y,m,selKey,scope){
   return head+'<div class="cal-grid">'+wds+body+'</div>';
 }
 /* ---------------- question bank + quiz ---------------- */
-var APP_VERSION="2.52";
+var APP_VERSION="2.53";
 var BANK={version:1,questions:[]};
 /* one photograph per subject; a subject without one falls back to its icon */
 /* one drawn symbol per subject, in the same family as the reference's graphics */
@@ -3220,7 +3220,7 @@ function renderQuiz(){
     +   '<div class="qt" dir="auto">'+esc(q.text)+'</div>'
     +   (q.underline?'<div class="tnote">السؤال ده في الكتاب فيه كلمة تحتها خط. النص مكتوب زي ما هو، فشوف الكلمة اللي تحتها خط في الكتاب.</div>':'') + (q.essay? essayHTML(q) : '<div class="opts">'+opts+'</div>'
          + (q.textOnly?'<div class="tnote">'+(q.noAnswer?'إجابة السؤال ده لسه ما اتكتبتش في كتيّب الإجابات، فمش هيتصحّح.':'إجابة السؤال ده '+(q.unverified?'من ملفك، لسه ما اتراجعتش على كتيّب الإجابات':'مكتوبة في الكتاب كلامًا، مش اختيار')+'. هتلاقيها في صفحة النتيجة.')+'</div>':''))
-    + ((quiz.mode==="step" && quiz.revealed && quiz.fb) ? ('<div class="tnote" style="font-weight:700;color:'+(quiz.fb.ok?'#1a7f37':'#b42318')+'">'+(quiz.fb.ok?'إجابة صح ✓':('إجابة غلط ✗'+(quiz.fb.right!==null&&q.choices&&q.choices[quiz.fb.right]?' — الصح: '+esc(q.choices[quiz.fb.right]):'')))+'</div>') : '')
+    + ((quiz.mode==="step" && quiz.revealed && quiz.fb) ? ('<div class="tnote" style="font-weight:700;color:'+(quiz.fb.ok===true?'#1a7f37':(quiz.fb.ok===false?'#b42318':'#2a2340'))+'">'+(quiz.fb.ok===true?'إجابة صح ✓':(quiz.fb.ok===false?('إجابة غلط ✗'+(quiz.fb.right!==null&&q.choices&&q.choices[quiz.fb.right]?' — الصح: '+esc(q.choices[quiz.fb.right]):'')):('الإجابة في الكتاب: '+esc(quiz.fb.text||''))))+'</div>') : '')
     + '</div>';
   el("quiz-body").style.setProperty("--qs", qscale);
   mathify(el("quiz-body"));
@@ -3405,7 +3405,12 @@ function submitAnswer(){
   var q=qById(quiz.ids[quiz.i]); if(!q) return;
   if(q.essay){ quiz.answers[quiz.i]="e"; advanceQuiz(); return; }
   /* the book prints this answer as words, not as a ticked option: show it, do not mark it */
-  if(q.textOnly){ quiz.picks=quiz.picks||{}; quiz.picks[quiz.i]=quiz.picked; quiz.answers[quiz.i]="t"; advanceQuiz(); return; }
+  if(q.textOnly){
+    quiz.picks=quiz.picks||{}; quiz.picks[quiz.i]=quiz.picked; quiz.answers[quiz.i]="t";
+    /* question by question: the book's own answer is shown now, then he taps for the next one */
+    if(quiz.mode==="step"){ quiz.revealed=true; quiz.fb={ok:null, right:null, text:(q.answer||"")}; renderQuiz(); return; }
+    advanceQuiz(); return;
+  }
   if(quiz.picked===null){
     quiz.answers[quiz.i]=null;
     quiz.result.unanswered++;
@@ -3742,10 +3747,12 @@ document.addEventListener("click",function(ev){
     quiz.picked=parseInt(opt.getAttribute("data-opt"),10);
     /* the pick counts straight away, so the navigator number turns green the moment he moves on */
     quiz.answers[quiz.i]=quiz.picked;
+    /* question by question: the moment he picks, it is corrected, before he taps anything else */
+    if(quiz.mode==="step"){ submitAnswer(); return; }
     renderQuiz();
     return;
   }
-  if(t.closest("[data-submit]") && quiz){ submitAnswer(); return; }
+  if(t.closest("[data-submit]") && quiz){ if(quiz.mode==="step" && quiz.revealed){ advanceQuiz(); return; } submitAnswer(); return; }
   if(t.closest("[data-advance]") && quiz){ advanceQuiz(); return; }
   if(t.closest("[data-quiz-exit]")){
     if(quiz && !quiz.done) openQuizExit(); else exitQuiz();

@@ -1956,7 +1956,7 @@ body.nums .wrap{padding-left:14px;padding-right:14px}
   }
  ]
 };</script>
-<script src="kayan-bank-244.js"></script>
+<script src="kayan-bank-247.js"></script>
 <script>
 (function(){
 "use strict";
@@ -2504,7 +2504,7 @@ function calHTML(y,m,selKey,scope){
   return head+'<div class="cal-grid">'+wds+body+'</div>';
 }
 /* ---------------- question bank + quiz ---------------- */
-var APP_VERSION="2.44";
+var APP_VERSION="2.47";
 var BANK={version:1,questions:[]};
 /* one photograph per subject; a subject without one falls back to its icon */
 /* one drawn symbol per subject, in the same family as the reference's graphics */
@@ -2752,7 +2752,12 @@ function bankTitle(name){
 /* ---------------- كتاب كيان: نصوص / نحو / وحدات ---------------- */
 /* the units are the bank's own, in its order: كيان carries the book's eight, الامتحان its six */
 var KAYAN_UNITS=["الوحدة الأولى","الوحدة الثانية","الوحدة الثالثة","الوحدة الرابعة","الوحدة الخامسة","الوحدة السادسة"];
-function kUnits(branch){ var us=kayanUnits(branch), out=[]; for(var u in us){ if(us.hasOwnProperty(u)) out.push(u); } return out.length?out:KAYAN_UNITS; }
+function kUnits(branch,section){ var us=kayanUnits(branch), out=[]; for(var u in us){ if(us.hasOwnProperty(u) && (!section || (us[u].sec||'نحو')===section)) out.push(u); } return (out.length||section)?out:KAYAN_UNITS; }
+var KSEC_ORDER=['نحو','النصوص المقررة','النصوص المتحررة','الدروس النثرية','قراءة','نصوص','قصة','تعبير'];
+function kSections(branch){ var us=kayanUnits(branch), out=[]; for(var u in us){ if(us.hasOwnProperty(u)){ var s2=us[u].sec||'نحو'; if(out.indexOf(s2)<0) out.push(s2); } } if(!out.length) return ['نحو'];
+  return out.map(function(x,i){ return [x,i]; }).sort(function(a,b){ var ia=KSEC_ORDER.indexOf(a[0]), ib=KSEC_ORDER.indexOf(b[0]); if(ia<0) ia=999; if(ib<0) ib=999; return ia-ib || a[1]-b[1]; }).map(function(x){ return x[0]; }); }
+function kUnitLabel(u,i){ var k=String(u).lastIndexOf(' · '); return k>=0 ? u.slice(k+3) : ('الوحدة '+arDigits(i+1)); }
+function kSectionCount(branch,sec){ var us=kayanUnits(branch),t=0; for(var u in us){ if(us.hasOwnProperty(u) && (us[u].sec||'نحو')===sec) t+=us[u].q.length; } return t; }
 var LSN_ORD=["الأول","الثاني","الثالث","الرابع","الخامس","السادس","السابع","الثامن","التاسع","العاشر","الحادي عشر","الثاني عشر","الثالث عشر","الرابع عشر","الخامس عشر"];
 function kayanBook(){ try{ if(typeof KAYAN_BANK!=="undefined" && KAYAN_BANK) return KAYAN_BANK; }catch(e){} return {}; }
 function kayanUnits(branch){ var b=kayanBook()[branch]; return (b&&b.units)?b.units:{}; }
@@ -2768,6 +2773,7 @@ function kayanQ(raw,branch,unit,lessons){
      correct:(typeof raw.k==="number"?raw.k:-1), why:raw.w||"", essay:!!raw.e,
      answer:raw.a||"", textOnly:(!raw.e && typeof raw.k!=="number"), unverified:!!raw.u,
      noAnswer:(!raw.e && typeof raw.k!=="number" && !((raw.a||"").trim())), fileAns:raw.fa||"",
+     underline:!!raw.ul,
      section:ln+(raw.p?" · صفحة "+arDigits(raw.p):""),
      computed:!!raw.x, kayan:1, branch:branch, unit:unit, lesson:raw.l||0, set:raw.s||0};
   KAYAN_Q[raw.i]=q;
@@ -2879,24 +2885,33 @@ function renderKayan(){
   if(!s){ view.kayan=null; view.kbranch=null; view.kunit=null; view.klesson=null; return renderBank(); }
   var crumb=esc(subjLabel(s.name));
   if(view.kbranch) crumb += ' · '+esc(view.kbranch);
-  if(view.kbranch && view.kunit!==null && view.kunit!==undefined && kUnits(view.kbranch)[view.kunit]) crumb += ' · '+esc(kUnits(view.kbranch)[view.kunit]);
+  if(view.kbranch && view.ksection) crumb += ' · '+esc(view.ksection);
+  if(view.kbranch && view.kunit!==null && view.kunit!==undefined && kUnits(view.kbranch,view.ksection)[view.kunit]) crumb += ' · '+esc(kUnits(view.kbranch,view.ksection)[view.kunit]);
   var html='<div class="subhead">'
     + '<button class="back" data-kback="1" aria-label="رجوع">'+chevSVG(18)+'</button>'
     + '<span class="ph">'+subjectArt(s,46)+'</span>'
     + '<div class="subhead-t"><b>كتاب كيان</b><i>'+crumb+'</i></div>'
     + '</div>';
-  if(view.kbranch && view.kunit!==null && view.kunit!==undefined && kUnits(view.kbranch)[view.kunit]){
-    var unit=kUnits(view.kbranch)[view.kunit];
+  if(view.kbranch && view.kunit!==null && view.kunit!==undefined && kUnits(view.kbranch,view.ksection)[view.kunit]){
+    var unit=kUnits(view.kbranch,view.ksection)[view.kunit];
     if(view.klesson!==null && view.klesson!==undefined){
       html += kayanLessonHTML(view.kbranch,unit,view.klesson);
     } else {
       html += kayanUnitHTML(view.kbranch,unit,kayanUnit(view.kbranch,unit));
     }
+  } else if(view.kbranch && !view.ksection){
+    /* a book opens on its own sections: نحو, قراءة, نصوص..., one square each */
+    var secs=kSections(view.kbranch);
+    html += '<div class="sec" style="margin-top:16px">'
+      + '<div class="sec-head"><h2>'+esc(view.kbranch)+'</h2><span class="hint">'+arDigits(secs.length)+' أقسام</span></div>'
+      + '<div class="egrid">'
+      + secs.map(function(sc2){ return kayanTile(sc2,'','data-ksec="'+esc(sc2)+'"',kSectionCount(view.kbranch,sc2)); }).join("")
+      + '</div></div>';
   } else if(view.kbranch){
     html += '<div class="sec" style="margin-top:16px">'
-      + '<div class="sec-head"><h2>'+esc(view.kbranch)+'</h2><span class="hint">'+arDigits(kUnits(view.kbranch).length)+' وحدات</span></div>'
+      + '<div class="sec-head"><h2>'+esc(view.ksection)+'</h2><span class="hint">'+arDigits(kUnits(view.kbranch,view.ksection).length)+' وحدات</span></div>'
       + '<div class="egrid">'
-      + kUnits(view.kbranch).map(function(u,i){ return kayanTile(u,"الوحدة "+arDigits(i+1),'data-kunit="'+i+'"',kayanQs(view.kbranch,u).length); }).join("")
+      + kUnits(view.kbranch,view.ksection).map(function(u,i){ return kayanTile(u,kUnitLabel(u,i),'data-kunit="'+i+'"',kayanQs(view.kbranch,u).length); }).join("")
       + '</div></div>';
   } else {
     html += '<div class="sec" style="margin-top:16px">'
@@ -2913,7 +2928,7 @@ function renderKayan(){
     perEl.addEventListener("input",function(){
       var v=Math.max(1,Math.min(200,parseInt(perEl.value,10)||30));
       view.kper=v;
-      var qs2=kayanQs(view.kbranch,kUnits(view.kbranch)[view.kunit]||"");
+      var qs2=kayanQs(view.kbranch,kUnits(view.kbranch,view.ksection)[view.kunit]||"");
       var box=el("k-exams"), sum=el("k-sum");
       if(box) box.innerHTML=kayanExamsHTML(qs2,v);
       if(sum) sum.innerHTML=kayanSum(kayanSplit(qs2,v));
@@ -3132,7 +3147,7 @@ function renderQuiz(){
     +     '</div>'
     +   '</div>'
     +   '<div class="qt" dir="auto">'+esc(q.text)+'</div>'
-    +   (q.essay? essayHTML(q) : '<div class="opts">'+opts+'</div>'
+    +   (q.underline?'<div class="tnote">السؤال ده في الكتاب فيه كلمة تحتها خط. النص مكتوب زي ما هو، فشوف الكلمة اللي تحتها خط في الكتاب.</div>':'')   (q.essay? essayHTML(q) : '<div class="opts">'+opts+'</div>'
          + (q.textOnly?'<div class="tnote">'+(q.noAnswer?'إجابة السؤال ده لسه ما اتكتبتش في كتيّب الإجابات، فمش هيتصحّح.':'إجابة السؤال ده '+(q.unverified?'من ملفك، لسه ما اتراجعتش على كتيّب الإجابات':'مكتوبة في الكتاب كلامًا، مش اختيار')+'. هتلاقيها في صفحة النتيجة.')+'</div>':''))
     + '</div>';
   el("quiz-body").style.setProperty("--qs", qscale);
@@ -3514,24 +3529,26 @@ document.addEventListener("click",function(ev){
   if(t.closest("[data-bank-back]")){ if(view.examsOpen){ view.examsOpen=false; renderSubjectScreen(); return; } view.bankSub=null; renderBank(); return; }
   var exo=t.closest("[data-exams-open]"); if(exo){ view.examsOpen=true; renderSubjectScreen(); return; }
   /* one tap on a book goes straight into that book: no expand step, no list of both books */
-  var kbr=t.closest("[data-kbranch]"); if(kbr){ view.kayan="branch"; view.kbranch=kbr.getAttribute("data-kbranch"); view.kunit=null; view.klesson=null; return renderKayan(); }
+  var kbr=t.closest("[data-kbranch]"); if(kbr){ view.kayan="branch"; view.kbranch=kbr.getAttribute("data-kbranch"); view.ksection=null; view.kunit=null; view.klesson=null; return renderKayan(); }
+  var ks=t.closest("[data-ksec]"); if(ks){ view.ksection=ks.getAttribute("data-ksec"); view.kunit=null; view.klesson=null; return renderKayan(); }
   var ku=t.closest("[data-kunit]"); if(ku){ view.kunit=parseInt(ku.getAttribute("data-kunit"),10); view.klesson=null; return renderKayan(); }
   var kls=t.closest("[data-klesson]"); if(kls){ view.klesson=parseInt(kls.getAttribute("data-klesson"),10); return renderKayan(); }
   var kback=t.closest("[data-kback]"); if(kback){
     if(view.klesson!==null && view.klesson!==undefined) view.klesson=null;
     else if(view.kunit!==null && view.kunit!==undefined) view.kunit=null;
+    else if(view.ksection) view.ksection=null;
     else if(view.kbranch) view.kbranch=null;
     else { view.kayan=null; return renderSubjectScreen(); }
     return renderKayan();
   }
   var kall=t.closest("[data-kall]"); if(kall){
-    var uNm=kUnits(view.kbranch)[view.kunit]||"";
+    var uNm=kUnits(view.kbranch,view.ksection)[view.kunit]||"";
     var allQs=kayanQs(view.kbranch,uNm);
     kayanStart(allQs.map(function(x){return x.id;}), view.kbranch+" · "+uNm);
     return;
   }
   var kset=t.closest("[data-kset]"); if(kset){
-    var uNm2=kUnits(view.kbranch)[view.kunit]||"", li=view.klesson;
+    var uNm2=kUnits(view.kbranch,view.ksection)[view.kunit]||"", li=view.klesson;
     var uqs=kayanQs(view.kbranch,uNm2);
     var pick=kset.getAttribute("data-kset");
     var got = pick==="all" ? kayanIn(uqs,li) : kayanIn(uqs,li,parseInt(pick,10));
@@ -3540,7 +3557,7 @@ document.addEventListener("click",function(ev){
     return;
   }
   var kex=t.closest("[data-kexam]"); if(kex){
-    var uNm3=kUnits(view.kbranch)[view.kunit]||"";
+    var uNm3=kUnits(view.kbranch,view.ksection)[view.kunit]||"";
     var kqs=kayanQs(view.kbranch,uNm3);
     var part=kayanSplit(kqs, view.kper||30)[parseInt(kex.getAttribute("data-kexam"),10)];
     if(part){

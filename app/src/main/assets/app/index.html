@@ -2802,26 +2802,22 @@ function kayanTile(label,sub,attrs,count){
 function kayanRng(seed){ var s=(seed>>>0)||1; return function(){ s=(s*1664525+1013904223)>>>0; return s/4294967296; }; }
 function kayanShuffled(arr,rnd){ var a=arr.slice(); for(var i=a.length-1;i>0;i--){ var j=Math.floor(rnd()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
 
-/* One exam drawn across every lesson of the unit: each lesson appears, its share follows how many
-   questions it holds, and the questions inside each lesson are random. */
-function kayanDraw(qs,n,seed){
+/* The unit is dealt out into exams: every question lands in exactly one exam, a lesson with more
+   questions gives more to every exam, and which of a lesson's questions land where is random.
+   A lesson is spread over as many exams as it has questions; one with fewer questions than exams
+   cannot sit in all of them, so it sits in as many as it can. */
+function kayanDeal(qs,per,seed){
+  var E=Math.max(1,Math.ceil(qs.length/Math.max(1,per)));
   var groups={}, keys=[];
   qs.forEach(function(q){ var k=q.lesson||0; if(!groups[k]){ groups[k]=[]; keys.push(k); } groups[k].push(q); });
-  n=Math.max(1,Math.min(n,qs.length));
-  if(!keys.length) return [];
-  var total=qs.length, alloc={}, frac=[], assigned=0;
-  keys.forEach(function(k){ var exact=n*groups[k].length/total, base=Math.floor(exact); alloc[k]=base; assigned+=base; frac.push([exact-base,k]); });
-  frac.sort(function(a,b){ return b[0]-a[0]; });
-  for(var i=0;assigned<n;i++){ alloc[frac[i%frac.length][1]]++; assigned++; }
+  var buckets=[]; for(var i=0;i<E;i++) buckets[i]=[];
+  var rnd=kayanRng(seed);
+  var pos=0;
   keys.forEach(function(k){
-    if(alloc[k]===0){
-      var big=null; keys.forEach(function(x){ if(big===null||alloc[x]>alloc[big]) big=x; });
-      if(big!==null && alloc[big]>1){ alloc[big]--; alloc[k]=1; }
-    }
+    var g=kayanShuffled(groups[k],rnd);
+    for(var i2=0;i2<g.length;i2++){ buckets[pos%E].push(g[i2]); pos++; }
   });
-  var rnd=kayanRng(seed), out=[];
-  keys.forEach(function(k){ var g=kayanShuffled(groups[k],rnd); out=out.concat(g.slice(0,Math.min(alloc[k],g.length))); });
-  return kayanShuffled(out,rnd);
+  return buckets.map(function(b){ return kayanShuffled(b,rnd); });
 }
 
 function kayanSplit(qs,per){
@@ -3604,8 +3600,8 @@ document.addEventListener("click",function(ev){
     var kxi=parseInt(kex.getAttribute("data-kexam"),10);
     var part=kayanSplit(kqs, kayanPer(kqs, view.kper||30))[kxi];
     if(part){
-      var drawn=kayanDraw(kqs, part.size, 7+kxi*101+kqs.length*13+(view.kbranch.length*7)+uNm3.length);
-      var ids=drawn.map(function(x){return x.id;});
+      var deal=kayanDeal(kqs, kayanPer(kqs, view.kper||30), 7+kqs.length*13+(view.kbranch.length*7)+uNm3.length);
+      var ids=(deal[kxi]||[]).map(function(x){return x.id;});
       kayanStart(ids, view.kbranch+" · "+uNm3+" · امتحان "+(kxi+1));
     }
     return;

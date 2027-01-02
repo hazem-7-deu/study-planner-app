@@ -1515,6 +1515,32 @@ body.nums .wrap{padding-left:14px;padding-right:14px}
   #quiz-body .qnbox .qnum.on{min-width:52px;font-size:13px}
   body.quizmode .wrap{padding-bottom:200px}
 }
+
+/* ---------- 2.59: correction that cannot be missed, and a strip that only marks answered ---------- */
+.opt.right{border-color:var(--green)!important;border-width:2.5px!important;background:var(--green-soft)!important}
+.opt.wrongpick{border-color:var(--red2)!important;border-width:2.5px!important;background:var(--red-soft)!important}
+.opt.right::after{content:"✓";flex:none;margin-inline-start:6px;width:22px;height:22px;border-radius:50%;
+  background:var(--green);color:#fff;font-size:13px;font-weight:800;display:grid;place-items:center}
+.opt.wrongpick::after{content:"✗";flex:none;margin-inline-start:6px;width:22px;height:22px;border-radius:50%;
+  background:var(--red2);color:#fff;font-size:13px;font-weight:800;display:grid;place-items:center}
+.opt.right .rd,.opt.wrongpick .rd{display:none}
+/* a number is filled only when he answered it; the question he is on is a ring, not a colour */
+#quiz-body .qnbox .qnum.ans{background:#6c4cf1;color:#fff;border-color:#6c4cf1}
+#quiz-body .qnbox .qnum.on{background:transparent;color:#6c4cf1;border:2px solid #6c4cf1;font-weight:800}
+#quiz-body .qnbox .qnum.on.ans{background:#6c4cf1;color:#fff}
+/* the clock, beside the header */
+.qclock{flex:none;background:var(--card);border-radius:12px;padding:7px 11px;box-shadow:var(--shadow-sm);
+  font-size:12.5px;font-weight:700;color:var(--muted)}
+.qclock .qtime{color:inherit}
+.qclock .qtime.low,.qclock .qtime.over{color:#b42318}
+
+/* the text a question belongs to, printed above it (النصوص and القراءة) */
+.passage{background:var(--soft2);border-radius:14px;padding:11px 13px;margin:0 0 10px;font-size:13px;
+  line-height:1.95;color:var(--ink);white-space:pre-wrap}
+.qt u{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}
+
+/* nothing gives the answer away before he has earned it */
+.anshidden{color:var(--muted2);font-size:12px}
 </style>
 </head>
 <body>
@@ -2560,7 +2586,7 @@ function calHTML(y,m,selKey,scope){
   return head+'<div class="cal-grid">'+wds+body+'</div>';
 }
 /* ---------------- question bank + quiz ---------------- */
-var APP_VERSION="2.58";
+var APP_VERSION="2.59";
 var BANK={version:1,questions:[]};
 /* one photograph per subject; a subject without one falls back to its icon */
 /* one drawn symbol per subject, in the same family as the reference's graphics */
@@ -2827,9 +2853,10 @@ function kayanQ(raw,branch,unit,lessons){
   var q=KAYAN_Q[raw.i];
   if(q) return q;
   var ln = raw.l ? ((lessons&&lessons[raw.l-1])||"") : "الاختبارات الشاملة";
-  q={id:raw.i, subject:branch, text:raw.t, choices:raw.c||[],
+  q={id:raw.i, subject:branch, text:raw.t, marked:(raw.tm||raw.text_marked||""), choices:raw.c||[],
      correct:(typeof raw.k==="number"?raw.k:-1), why:raw.w||"", essay:!!raw.e,
      answer:raw.a||"", textOnly:(!raw.e && typeof raw.k!=="number"), unverified:!!raw.u,
+     passage:(raw.passage||raw.pg||raw.pt||""),
      noAnswer:(!raw.e && typeof raw.k!=="number" && !((raw.a||"").trim())), fileAns:raw.fa||"",
      underline:!!raw.ul,
      section:ln+(raw.p?" · صفحة "+arDigits(raw.p):""),
@@ -2857,6 +2884,22 @@ function kayanTile(label,sub,attrs,count){
 /* a repeatable shuffle: the same exam keeps the same questions while he looks at it */
 function kayanRng(seed){ var s=(seed>>>0)||1; return function(){ s=(s*1664525+1013904223)>>>0; return s/4294967296; }; }
 function kayanShuffled(arr,rnd){ var a=arr.slice(); for(var i=a.length-1;i>0;i--){ var j=Math.floor(rnd()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+
+/* Two exam models, and the section decides which one applies.
+   "size" - نحو: he picks how many questions an exam holds.
+   "text" - النصوص and القراءة: one exam per text, holding exactly that text's questions, with the
+            text itself shown above every question. No size is asked for there. */
+var SECTION_MODEL={"نحو":"size","النصوص":"text","القراءة":"text"};
+function sectionModel(sec){ return SECTION_MODEL[sec]||"size"; }
+function kayanTexts(qs){
+  var seen={}, out=[];
+  qs.forEach(function(q){
+    var k=(q.set===undefined||q.set===null)?(q.section||0):q.set;
+    if(!seen[k]){ seen[k]={key:k, qs:[]}; out.push(seen[k]); }
+    seen[k].qs.push(q);
+  });
+  return out;
+}
 
 /* The unit is dealt out into exams: every question lands in exactly one exam, a lesson with more
    questions gives more to every exam, and which of a lesson's questions land where is random.
@@ -2898,7 +2941,7 @@ function kayanDeal(qs,per,seed){
    EXAM_SHORT_LAST=true  - exams of exactly `per`, and the last one carries the remainder, short.
    kayanSplit drives both the tile counts and kayanDeal's buckets, so the number on the tile is
    always the number of questions he actually gets. */
-var EXAM_SHORT_LAST=false;
+var EXAM_SHORT_LAST=true;
 function kayanSplit(qs,per){
   per=Math.max(1,per||30);
   var n=qs.length; if(!n) return [];
@@ -2977,12 +3020,17 @@ function kayanUnitHTML(branch,unit,u){
     +   '<div class="krow"><span class="knm">عدد الأسئلة</span><b class="kn">'+(n?countLabel(n):'مفيش أسئلة لسه')+'</b></div>'
     +   ((n && u && u.book && n<u.book)?'<div class="kbook">الكتاب فيه '+countLabel(u.book)+' · '+arDigits(u.book-n)+' مش متقريين في الملف المصدر</div>':'')
     +   (n
-          ? '<button class="kall" data-kall="1">احلّهم كلهم · '+countLabel(n)+'</button>'
-            + '<div class="kor">أو قسّمهم امتحانات</div>'
-            + '<div class="label">عدد الأسئلة في الامتحان</div>'
-            + '<div class="field"><input id="k-per" type="number" min="1" max="200" inputmode="numeric" value="'+per+'"></div>'
-            + '<div class="ksum" id="k-sum">'+kayanSum(parts)+'</div>'
-            + '<div class="egrid" id="k-exams">'+kayanExamsHTML(qs,per)+'</div>'
+          ? (sectionModel(view.ksection)==="text"
+              ? '<div class="kor">كل نص امتحان لوحده</div>'
+                + '<div class="egrid">'+kayanTexts(qs).map(function(t,i){
+                    return kayanTile("النص "+((typeof ORD!=="undefined"&&ORD[i])||(i+1)),"امتحان",'data-ktext="'+esc(String(t.key))+'"',t.qs.length);
+                  }).join("")+'</div>'
+              : '<button class="kall" data-kall="1">احلّهم كلهم · '+countLabel(n)+'</button>'
+                + '<div class="kor">أو قسّمهم امتحانات</div>'
+                + '<div class="label">عدد الأسئلة في الامتحان</div>'
+                + '<div class="field"><input id="k-per" type="number" min="1" max="200" inputmode="numeric" value="'+per+'"></div>'
+                + '<div class="ksum" id="k-sum">'+kayanSum(parts)+'</div>'
+                + '<div class="egrid" id="k-exams">'+kayanExamsHTML(qs,per)+'</div>')
           : '<div class="ksub">الوحدة جاهزة في الهيكل، وأسئلتها لسه بتتحط.</div>')
     + '</div></div>';
   if(n){
@@ -3282,7 +3330,7 @@ function quizTimerTick(){
   if(!quiz) return;
   var left=quizRemaining();
   if(t) t.textContent=clockText(left);
-  if(t) t.className="qt"+(left<=300?" low":"")+(left<=0?" over":"");
+  if(t) t.className="qtime"+(left<=300?" low":"")+(left<=0?" over":"");
   if(left<=0 && !quiz.timeUp){
     quiz.timeUp=true;
     toast("خلص الوقت");
@@ -3292,6 +3340,12 @@ function quizTimerTick(){
 function startQuizTimer(){
   if(quizTimerId){ clearInterval(quizTimerId); quizTimerId=null; }
   if(quiz){ quizTimerTick(); quizTimerId=setInterval(quizTimerTick,1000); }
+}
+/* the readers send text_marked with the underlined words wrapped in <u>; nothing else in it is
+   trusted, so every character is escaped first and only the two underline tags are let back in */
+function markedText(q){
+  if(!q || !q.marked) return esc((q&&q.text)||"");
+  return esc(q.marked).replace(/&lt;u&gt;/g,"<u>").replace(/&lt;\/u&gt;/g,"</u>");
 }
 function renderQuiz(){
   if(!quiz) return;
@@ -3318,7 +3372,8 @@ function renderQuiz(){
   el("quiz-body").innerHTML = numBox +
       '<div class="qtop">'
     +   '<button class="qback" data-quiz-exit="1" aria-label="رجوع"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>'
-    +   '<div class="mid"><b>'+esc(quiz.subject||"سؤال")+'</b><span>السؤال <span dir="ltr">'+n+'/'+total+'</span></span>'+'<span id="qtimer" class="qt" style="direction:ltr;font-variant-numeric:tabular-nums;font-weight:700"></span></div>'
+    +   '<div class="mid"><b>'+esc(quiz.subject||"سؤال")+'</b><span>السؤال <span dir="ltr">'+n+'/'+total+'</span></span></div>'
+    +   '<span class="qclock"><span id="qtimer" class="qtime" style="direction:ltr;font-variant-numeric:tabular-nums">0:00</span></span>'
     +   '<button class="qstar'+(starred?" on":"")+'" data-star="'+q.id+'" aria-label="أسئلة مميزة">'+iconSVG("star",19)+'</button>'
     + '</div>'
     + '<div class="qprog"><i style="width:'+Math.round(n*100/total)+'%"></i></div>'
@@ -3335,9 +3390,12 @@ function renderQuiz(){
     +     '</div>'
     +   '</div>'
     +   (quiz.timeUp?'<div class="tnote timeup" dir="auto"><b>خلص الوقت.</b> الوقت المخصص للسؤال ده كان '+clockText(quizLimit(quiz))+' (دقيقة ونص لكل سؤال). تقدر تسلّم اللي حليته، أو تكمّل براحتك — مفيش حاجة اتقفلت.</div>':'')
-    +   '<div class="qt" dir="auto">'+esc(q.text)+'</div>'
+    +   (q.passage?'<div class="passage" dir="auto">'+esc(q.passage)+'</div>':'')
+    +   '<div class="qt" dir="auto">'+markedText(q)+'</div>'
     +   (q.underline?'<div class="tnote">السؤال ده في الكتاب فيه كلمة تحتها خط. النص مكتوب زي ما هو، فشوف الكلمة اللي تحتها خط في الكتاب.</div>':'') + (q.essay? essayHTML(q) : '<div class="opts">'+opts+'</div>'
-         + (q.textOnly?'<div class="tnote">'+(q.noAnswer?'إجابة السؤال ده لسه ما اتكتبتش في كتيّب الإجابات.':('<b>الإجابة:</b> '+esc(q.answer)))+'</div>':''))
+         + (q.textOnly?'<div class="tnote">'+(q.noAnswer?'إجابة السؤال ده لسه ما اتكتبتش في كتيّب الإجابات.'
+              :((quiz.revealed||quiz.review)?('<b>الإجابة:</b> '+esc(q.answer))
+                 :'<span class="anshidden">إجابة الكتاب بتظهر بعد ما تحل السؤال.</span>'))+'</div>':''))
     + ((quiz.mode==="step" && quiz.revealed && quiz.fb) ? ('<div class="tnote" style="font-weight:700;color:'+(quiz.fb.ok===true?'#1a7f37':(quiz.fb.ok===false?'#b42318':'#2a2340'))+'">'+(quiz.fb.ok===true?'إجابة صح ✓':(quiz.fb.ok===false?('إجابة غلط ✗'+(quiz.fb.right!==null&&q.choices&&q.choices[quiz.fb.right]?' — الصح: '+esc(q.choices[quiz.fb.right]):'')):('الإجابة في الكتاب: '+esc(quiz.fb.text||''))))+'</div>') : '')
     + '</div>';
   el("quiz-body").style.setProperty("--qs", qscale);
@@ -3788,6 +3846,13 @@ document.addEventListener("click",function(ev){
     var got = pick==="all" ? kayanIn(uqs,li) : kayanIn(uqs,li,parseInt(pick,10));
     var lname = li? ("الدرس "+LSN_ORD[li-1]) : "الاختبارات الشاملة";
     kayanStart(got.map(function(x){return x.id;}), view.kbranch+" · "+uNm2+" · "+lname);
+    return;
+  }
+  var ktx=t.closest("[data-ktext]"); if(ktx){
+    var tkey=ktx.getAttribute("data-ktext");
+    var tqs=kayanQs(view.kbranch, kUnits(view.kbranch,view.ksection)[view.kunit]||"");
+    var mine=tqs.filter(function(q){ var k=(q.set===undefined||q.set===null)?(q.section||0):q.set; return String(k)===tkey; });
+    if(mine.length) askMode(mine.map(function(q){ return q.id; }), view.kbranch+" · "+uNm3+" · النص");
     return;
   }
   var kex=t.closest("[data-kexam]"); if(kex){

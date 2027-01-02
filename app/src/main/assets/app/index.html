@@ -2504,7 +2504,7 @@ function calHTML(y,m,selKey,scope){
   return head+'<div class="cal-grid">'+wds+body+'</div>';
 }
 /* ---------------- question bank + quiz ---------------- */
-var APP_VERSION="2.53";
+var APP_VERSION="2.54";
 var BANK={version:1,questions:[]};
 /* one photograph per subject; a subject without one falls back to its icon */
 /* one drawn symbol per subject, in the same family as the reference's graphics */
@@ -3193,10 +3193,17 @@ function renderQuiz(){
   if(!q){ quiz.done=true; return renderQuizDone(); }
   var total=quiz.ids.length, n=quiz.i+1, starred=isStarred(q.id), qscale=quizQs();
   var opts=q.essay?'':q.choices.map(function(c,i){
-    return '<button class="opt'+(i===quiz.picked?" on":"")+'" data-opt="'+i+'">'
+    var cls="opt";
+    if(i===quiz.picked) cls+=" on";
+    /* after the correction he sees which one was right and which one he picked */
+    if(quiz.mode==="step" && quiz.revealed && quiz.fb){
+      if(quiz.fb.ok===false && i===quiz.picked) cls+=" wrongpick";
+      if(typeof q.correct==="number" && i===q.correct) cls+=" right";
+    }
+    return '<button class="'+cls+'" data-opt="'+i+'">'
       + '<span class="rd">✓</span><span class="tx" dir="auto">'+esc(c)+'</span></button>';
   }).join("");
-  var numBox=(total>120)?'':'<div class="qnbox" aria-label="أرقام الأسئلة">'+quiz.ids.map(function(id,idx){
+  var numBox=(quiz.mode==="step" || total>120)?'':'<div class="qnbox" aria-label="أرقام الأسئلة">'+quiz.ids.map(function(id,idx){
       var a=quiz.answers[idx], blank=(a===null||a===undefined);
       var rec=recOf(id), done=!blank || !!(rec && rec.sub);
       return '<button class="qnum'+(idx===quiz.i?" on":"")+(done?" ans":"")+'" data-qjump="'+idx+'">'+(idx+1)+'</button>';
@@ -3219,7 +3226,7 @@ function renderQuiz(){
     +   '</div>'
     +   '<div class="qt" dir="auto">'+esc(q.text)+'</div>'
     +   (q.underline?'<div class="tnote">السؤال ده في الكتاب فيه كلمة تحتها خط. النص مكتوب زي ما هو، فشوف الكلمة اللي تحتها خط في الكتاب.</div>':'') + (q.essay? essayHTML(q) : '<div class="opts">'+opts+'</div>'
-         + (q.textOnly?'<div class="tnote">'+(q.noAnswer?'إجابة السؤال ده لسه ما اتكتبتش في كتيّب الإجابات، فمش هيتصحّح.':'إجابة السؤال ده '+(q.unverified?'من ملفك، لسه ما اتراجعتش على كتيّب الإجابات':'مكتوبة في الكتاب كلامًا، مش اختيار')+'. هتلاقيها في صفحة النتيجة.')+'</div>':''))
+         + (q.textOnly?'<div class="tnote">'+(q.noAnswer?'إجابة السؤال ده لسه ما اتكتبتش في كتيّب الإجابات.':('<b>الإجابة:</b> '+esc(q.answer)))+'</div>':''))
     + ((quiz.mode==="step" && quiz.revealed && quiz.fb) ? ('<div class="tnote" style="font-weight:700;color:'+(quiz.fb.ok===true?'#1a7f37':(quiz.fb.ok===false?'#b42318':'#2a2340'))+'">'+(quiz.fb.ok===true?'إجابة صح ✓':(quiz.fb.ok===false?('إجابة غلط ✗'+(quiz.fb.right!==null&&q.choices&&q.choices[quiz.fb.right]?' — الصح: '+esc(q.choices[quiz.fb.right]):'')):('الإجابة في الكتاب: '+esc(quiz.fb.text||''))))+'</div>') : '')
     + '</div>';
   el("quiz-body").style.setProperty("--qs", qscale);

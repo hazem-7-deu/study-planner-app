@@ -86,8 +86,10 @@ for f in sorted(glob.glob('app/src/main/assets/app/kayan-bank-*.js')):
         ans = sum(1 for q in qs if 'ans' in q)
         noa = sum(1 for q in qs if 'a' not in q)
         empty = [q for q in qs if not (q.get('a') or '').strip()]
-        # an empty answer is only allowed for an essay question the book prints no answer for
-        badempty = [q for q in empty if q.get('c') or not q.get('e')]
+        # 2.43: a question the booklet has not answered yet ships with an empty answer and the app
+        # shows «إجابة لسه» for it. What is refused is a question that ticks an option but prints no
+        # answer text, which would show a right answer with nothing under it.
+        badempty = [q for q in empty if isinstance(q.get('k'), int)]
         print(f'{f} {book}: {len(qs)} questions, ans keys {ans}, without a {noa}, empty a {len(empty)}')
         if ans or noa or badempty:
             bad = 1

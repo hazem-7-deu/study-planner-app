@@ -13,9 +13,9 @@ import java.security.MessageDigest;
 /**
  * Refuses to run when the installed package was signed by a different key than the build shipped.
  *
- * The build writes the SHA-256 of its own signing certificate into assets/signer.txt, so a copy of
- * the app re-signed by someone else fails the comparison and stops at a warning screen instead of
- * asking the student for their plan.
+ * The build writes the SHA-256 of its own signing certificate into assets/app/signer.txt (see
+ * build.sh), so a copy of the app re-signed by someone else fails the comparison and stops at a
+ * warning screen instead of asking the student for their plan.
  */
 final class SignCheck {
 
@@ -24,7 +24,7 @@ final class SignCheck {
     static String expected(Context c) {
         InputStream in = null;
         try {
-            in = c.getAssets().open("signer.txt");
+            in = c.getAssets().open("app/signer.txt");
             ByteArrayOutputStream out = new ByteArrayOutputStream();
             byte[] buf = new byte[1024];
             int n;

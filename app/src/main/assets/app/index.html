@@ -1043,6 +1043,12 @@ body.nums .wrap{padding-left:14px;padding-right:14px}
 .athead b{font-size:14px;flex:1;min-width:0}
 .athead .hint{font-size:11px;color:var(--muted)}
 .stchip{flex:none;font-size:10.5px;font-weight:600;color:var(--muted);background:var(--soft);border-radius:999px;padding:3px 9px}
+.stchip.on{color:var(--green-ink);background:var(--green-soft);border:1px solid var(--green-line)}
+.dayticks{display:flex;flex-wrap:wrap;gap:6px;padding:0 14px 10px}
+.daytick{font-size:11px;padding:5px 10px}
+.essay-box{width:100%;box-sizing:border-box;margin-top:10px;padding:11px 13px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);font:inherit;font-size:15px;line-height:1.7;resize:vertical;min-height:92px}
+.essay-box:focus{outline:0;border-color:var(--purple)}
+.essay-hint{display:block;margin:6px 2px 0;font-size:11.5px;color:var(--muted2)}
 .ditem.done .stchip{color:var(--green-ink);background:var(--green-soft)}
 
 /* leaving an attempt: neutral warning, no red */
@@ -1578,7 +1584,11 @@ body.nums .wrap{padding-left:14px;padding-right:14px}
   <!-- ================= ALL TASKS ================= -->
   <section id="v-alltasks" hidden>
     <div class="head"><div class="who"><div class="hi">كل المهام</div><h1>كل اللي انت كتبته</h1><span class="hint" id="alltasks-total"></span></div></div>
-    <div class="daynav">
+    <div class="seg" id="all-mode">
+      <button class="segbtn on" data-allmode="day">مهام اليوم</button>
+      <button class="segbtn" data-allmode="all">كل المهام</button>
+    </div>
+    <div class="daynav" id="all-daynav">
       <button class="dnav" data-allday="-1" aria-label="اليوم اللي فات">›</button>
       <b id="all-day-label">النهاردة</b>
       <button class="dnav" data-allday="1" aria-label="اليوم اللي بعده">‹</button>
@@ -1946,7 +1956,7 @@ body.nums .wrap{padding-left:14px;padding-right:14px}
   }
  ]
 };</script>
-<script src="kayan-bank-242.js"></script>
+<script src="kayan-bank-243.js"></script>
 <script>
 (function(){
 "use strict";
@@ -2238,6 +2248,15 @@ function load(){
       }
       if(t && t.to && !t.repeat) t.repeat="range";
     }); });
+    /* a task that spans several days used to hold one completion for the whole run; the day it was
+       ticked on is in doneAt, so keep that one and leave the other days unticked */
+    (o.subjects||[]).forEach(function(s){ (s.tasks||[]).forEach(function(t){
+      if(!t || !t.title || (t.doneDays && typeof t.doneDays==="object")) return;
+      if(taskDays(t).length>1 && t.done){
+        t.doneDays={}; if(t.doneAt) t.doneDays[t.doneAt]=1;
+        t.done=Object.keys(t.doneDays).length>0; if(!t.done) t.doneAt="";
+      }
+    }); });
     o.notes=Array.isArray(o.notes)?o.notes.filter(function(n){ return n && typeof n.text==="string"; }):[];
     o.notes.forEach(function(n){ if(!n.id) n.id=uid("n"); if(!n.at) n.at=Date.now(); });
     if(typeof o.name!=="string") o.name="";
@@ -2290,14 +2309,26 @@ function subj(id){ for(var i=0;i<state.subjects.length;i++){ if(state.subjects[i
 function selectedSubject(){ return subj(state.selected)||state.subjects[0]||null; }
 function weekStart(k){ var d=parse(k); d.setDate(d.getDate()-((d.getDay()+1)%7)); return key(d); }
 function sameWeek(a,b){ return weekStart(a)===weekStart(b); }
-function isDone(t,k){ if(!t) return false; return t.repeat==="week" ? !!(t.doneDays && t.doneDays[k]) : !!t.done; }
+/* completion is per day, keyed by (task, day): a task that runs over several days keeps its own
+   state for each of them, so ticking one day leaves the rest alone. A single-day task keeps the
+   plain flag it always had. */
+function isDone(t,k){
+  if(!t) return false;
+  if(t.doneDays && typeof t.doneDays==="object") return !!t.doneDays[k];
+  return !!t.done;
+}
 function setDone(t,k,v){
   if(!t) return;
-  if(t.repeat==="week"){
+  if(t.doneDays || taskDays(t).length>1 || t.repeat==="week"){
     t.doneDays=t.doneDays||{};
     if(v) t.doneDays[k]=1; else delete t.doneDays[k];
-    t.done=Object.keys(t.doneDays).length>0; t.doneAt=v?k:"";
+    var ks=Object.keys(t.doneDays);
+    t.done=ks.length>0; t.doneAt=ks.length?(v?k:ks[0]):"";
   } else { t.done=!!v; t.doneAt=v?k:""; }
+}
+/* days of a task, each with its own tick state */
+function taskDayStates(t){
+  return taskDays(t).map(function(k){ return {k:k, done:isDone(t,k)}; });
 }
 function weekEnd(k,n){ var d=parse(k); d.setDate(d.getDate()+((n||7)-1)); return key(d); }
 function daysLabel(n){ n=n||7; if(n===1) return "يوم واحد"; if(n===2) return "يومان"; if(n<=10) return n+" أيام"; return n+" يومًا"; }
@@ -2340,7 +2371,10 @@ function dayStats(k){
 }
 function streak(){
   var set={};
-  state.subjects.forEach(function(s){ (s.tasks||[]).forEach(function(t){ if(t.done) set[t.doneAt||t.date]=1; }); });
+  state.subjects.forEach(function(s){ (s.tasks||[]).forEach(function(t){
+    if(t.doneDays && typeof t.doneDays==="object") Object.keys(t.doneDays).forEach(function(k){ set[k]=1; });
+    else if(t.done) set[t.doneAt||t.date]=1;
+  }); });
   var d=new Date(), n=0;
   if(!set[key(d)]) d.setDate(d.getDate()-1);
   while(set[key(d)]){ n++; d.setDate(d.getDate()-1); }
@@ -2470,7 +2504,7 @@ function calHTML(y,m,selKey,scope){
   return head+'<div class="cal-grid">'+wds+body+'</div>';
 }
 /* ---------------- question bank + quiz ---------------- */
-var APP_VERSION="2.42";
+var APP_VERSION="2.43";
 var BANK={version:1,questions:[]};
 /* one photograph per subject; a subject without one falls back to its icon */
 /* one drawn symbol per subject, in the same family as the reference's graphics */
@@ -2716,7 +2750,9 @@ function bankTitle(name){
 }
 
 /* ---------------- كتاب كيان: نصوص / نحو / وحدات ---------------- */
+/* the units are the bank's own, in its order: كيان carries the book's eight, الامتحان its six */
 var KAYAN_UNITS=["الوحدة الأولى","الوحدة الثانية","الوحدة الثالثة","الوحدة الرابعة","الوحدة الخامسة","الوحدة السادسة"];
+function kUnits(branch){ var us=kayanUnits(branch), out=[]; for(var u in us){ if(us.hasOwnProperty(u)) out.push(u); } return out.length?out:KAYAN_UNITS; }
 var LSN_ORD=["الأول","الثاني","الثالث","الرابع","الخامس","السادس","السابع","الثامن","التاسع","العاشر","الحادي عشر","الثاني عشر","الثالث عشر","الرابع عشر","الخامس عشر"];
 function kayanBook(){ try{ if(typeof KAYAN_BANK!=="undefined" && KAYAN_BANK) return KAYAN_BANK; }catch(e){} return {}; }
 function kayanUnits(branch){ var b=kayanBook()[branch]; return (b&&b.units)?b.units:{}; }
@@ -2730,7 +2766,8 @@ function kayanQ(raw,branch,unit,lessons){
   var ln = raw.l ? ((lessons&&lessons[raw.l-1])||"") : "الاختبارات الشاملة";
   q={id:raw.i, subject:branch, text:raw.t, choices:raw.c||[],
      correct:(typeof raw.k==="number"?raw.k:-1), why:raw.w||"", essay:!!raw.e,
-     answer:raw.a||"", textOnly:(!raw.e && typeof raw.k!=="number"),
+     answer:raw.a||"", textOnly:(!raw.e && typeof raw.k!=="number"), unverified:!!raw.u,
+     noAnswer:(!raw.e && typeof raw.k!=="number" && !((raw.a||"").trim())), fileAns:raw.fa||"",
      section:ln+(raw.p?" · صفحة "+arDigits(raw.p):""),
      computed:!!raw.x, kayan:1, branch:branch, unit:unit, lesson:raw.l||0, set:raw.s||0};
   KAYAN_Q[raw.i]=q;
@@ -2842,14 +2879,14 @@ function renderKayan(){
   if(!s){ view.kayan=null; view.kbranch=null; view.kunit=null; view.klesson=null; return renderBank(); }
   var crumb=esc(subjLabel(s.name));
   if(view.kbranch) crumb += ' · '+esc(view.kbranch);
-  if(view.kbranch && view.kunit!==null && view.kunit!==undefined && KAYAN_UNITS[view.kunit]) crumb += ' · '+esc(KAYAN_UNITS[view.kunit]);
+  if(view.kbranch && view.kunit!==null && view.kunit!==undefined && kUnits(view.kbranch)[view.kunit]) crumb += ' · '+esc(kUnits(view.kbranch)[view.kunit]);
   var html='<div class="subhead">'
     + '<button class="back" data-kback="1" aria-label="رجوع">'+chevSVG(18)+'</button>'
     + '<span class="ph">'+subjectArt(s,46)+'</span>'
     + '<div class="subhead-t"><b>كتاب كيان</b><i>'+crumb+'</i></div>'
     + '</div>';
-  if(view.kbranch && view.kunit!==null && view.kunit!==undefined && KAYAN_UNITS[view.kunit]){
-    var unit=KAYAN_UNITS[view.kunit];
+  if(view.kbranch && view.kunit!==null && view.kunit!==undefined && kUnits(view.kbranch)[view.kunit]){
+    var unit=kUnits(view.kbranch)[view.kunit];
     if(view.klesson!==null && view.klesson!==undefined){
       html += kayanLessonHTML(view.kbranch,unit,view.klesson);
     } else {
@@ -2857,9 +2894,9 @@ function renderKayan(){
     }
   } else if(view.kbranch){
     html += '<div class="sec" style="margin-top:16px">'
-      + '<div class="sec-head"><h2>'+esc(view.kbranch)+'</h2><span class="hint">'+arDigits(KAYAN_UNITS.length)+' وحدات</span></div>'
+      + '<div class="sec-head"><h2>'+esc(view.kbranch)+'</h2><span class="hint">'+arDigits(kUnits(view.kbranch).length)+' وحدات</span></div>'
       + '<div class="egrid">'
-      + KAYAN_UNITS.map(function(u,i){ return kayanTile(u,"الوحدة "+(i+1),'data-kunit="'+i+'"',kayanQs(view.kbranch,u).length); }).join("")
+      + kUnits(view.kbranch).map(function(u,i){ return kayanTile(u,"الوحدة "+arDigits(i+1),'data-kunit="'+i+'"',kayanQs(view.kbranch,u).length); }).join("")
       + '</div></div>';
   } else {
     html += '<div class="sec" style="margin-top:16px">'
@@ -2876,7 +2913,7 @@ function renderKayan(){
     perEl.addEventListener("input",function(){
       var v=Math.max(1,Math.min(200,parseInt(perEl.value,10)||30));
       view.kper=v;
-      var qs2=kayanQs(view.kbranch,KAYAN_UNITS[view.kunit]||"");
+      var qs2=kayanQs(view.kbranch,kUnits(view.kbranch)[view.kunit]||"");
       var box=el("k-exams"), sum=el("k-sum");
       if(box) box.innerHTML=kayanExamsHTML(qs2,v);
       if(sum) sum.innerHTML=kayanSum(kayanSplit(qs2,v));
@@ -3096,7 +3133,7 @@ function renderQuiz(){
     +   '</div>'
     +   '<div class="qt" dir="auto">'+esc(q.text)+'</div>'
     +   (q.essay? essayHTML(q) : '<div class="opts">'+opts+'</div>'
-         + (q.textOnly?'<div class="tnote">إجابة السؤال ده مكتوبة في الكتاب كلامًا، مش اختيار. هتلاقيها في صفحة النتيجة.</div>':''))
+         + (q.textOnly?'<div class="tnote">'+(q.noAnswer?'إجابة السؤال ده لسه ما اتكتبتش في كتيّب الإجابات، فمش هيتصحّح.':'إجابة السؤال ده '+(q.unverified?'من ملفك، لسه ما اتراجعتش على كتيّب الإجابات':'مكتوبة في الكتاب كلامًا، مش اختيار')+'. هتلاقيها في صفحة النتيجة.')+'</div>':''))
     + '</div>';
   el("quiz-body").style.setProperty("--qs", qscale);
   mathify(el("quiz-body"));
@@ -3108,16 +3145,29 @@ function renderQuiz(){
 }
 /* a question with no options: the book's model answer is shown on request */
 function essayHTML(q){
+  var mine=(state.essayAns&&state.essayAns[q.id])||"";
   return '<div class="essay">'
-    + '<div class="essay-tag">سؤال مقالي · مفيش اختيارات</div>'
+    + '<div class="essay-tag">سؤال مقالي · اكتب إجابتك</div>'
+    + '<textarea class="essay-box" data-essay-ans="'+esc(q.id)+'" dir="auto" rows="4" placeholder="اكتب إجابتك هنا، وهتفضل محفوظة">'+esc(mine)+'</textarea>'
+    + '<span class="essay-hint">إجابتك بتتحفظ لوحدها، وتقدر ترجع لها في أي وقت.</span>'
     + (quiz.revealed
         ? (q.answer?'<div class="essay-a" dir="auto">'+esc(q.answer)+'</div>':'')
           + (q.why?'<p class="essay-w" dir="auto">'+esc(q.why)+'</p>':'')
         : '<button class="essay-btn" data-essay-reveal="1">شوف الإجابة النموذجية</button>')
     + '</div>';
 }
+/* 2.43: where the book prints the same option twice, the twin counts as the answer */
+function twinRight(q,picked){
+  if(picked===q.correct) return true;
+  if(typeof picked!=="number"||typeof q.correct!=="number"||q.correct<0) return false;
+  if(!q.choices) return false;
+  var a=q.choices[q.correct], b=q.choices[picked];
+  if(typeof a!=="string"||typeof b!=="string") return false;
+  a=a.trim(); b=b.trim();
+  return a!=="" && a===b;
+}
 function feedbackHTML(q){
-  var ok=quiz.picked===q.correct;
+  var ok=twinRight(q,quiz.picked);
   return '<div class="fb '+(ok?"ok":"no")+'">'
     + '<div class="fb-h">'+(ok?"إجابة صح":'الإجابة الصح')+'</div>'
     + (ok?'':'<div class="fb-a" dir="auto">'+esc(q.choices[q.correct])+'</div>')
@@ -3129,9 +3179,11 @@ function resultRowHTML(q,idx){
     var pick=(quiz.picks&&quiz.picks[idx]!==undefined)?quiz.picks[idx]:null;
     return '<div class="resrow sk">'
       + '<div class="rh"><span class="rn">'+(idx+1)+'</span><span class="rt" dir="auto">'+esc(q.text)+'</span>'
-      +   '<span class="rtag sk">إجابة في الكتاب</span></div>'
+      +   '<span class="rtag sk">'+(q.noAnswer?'إجابة لسه':(q.unverified?'إجابة من ملفك':'إجابة في الكتاب'))+'</span></div>'
       + '<div class="rl"><span>إجابتك</span><b dir="auto">'+esc(typeof pick==="number"&&q.choices[pick]?q.choices[pick]:"سيبتها")+'</b></div>'
-      + (q.answer?'<div class="rl"><span>الإجابة في الكتاب</span><b dir="auto" class="g">'+esc(q.answer)+'</b></div>':'')
+      + (q.answer?'<div class="rl"><span>'+(q.unverified?'الإجابة من ملفك':'الإجابة في الكتاب')+'</span><b dir="auto" class="g">'+esc(q.answer)+'</b></div>':'')
+      + (q.noAnswer?'<p class="why" dir="auto">إجابة السؤال ده لسه ما اتكتبتش في كتيّب الإجابات.</p>':'')
+      + (q.unverified?'<p class="why" dir="auto">الإجابة دي من ملفك، ما اتراجعتش على كتيّب الإجابات.</p>':'')
       + (q.why?'<p class="why" dir="auto">'+esc(q.why)+'</p>':'')
       + '</div>';
   }
@@ -3145,7 +3197,7 @@ function resultRowHTML(q,idx){
   }
   var picked=quiz.answers[idx];
   var skipped=(picked===undefined||picked===null);
-  var ok=!skipped && picked===q.correct;
+  var ok=!skipped && twinRight(q,picked);
   var cls=skipped?"sk":(ok?"ok":"no");
   var tag=skipped?"بدون إجابة":(ok?"صح":"غلط");
   var mine=skipped?'<div class="rl"><span>إجابتك</span><b class="muted">مفيش</b></div>'
@@ -3156,6 +3208,8 @@ function resultRowHTML(q,idx){
     +   '<span class="rtag '+cls+'">'+tag+'</span></div>'
     + (q.computed?'<div class="crow">إجابة محسوبة من القواعد · مش إجابة الكتاب</div>':'')
     + mine + right
+    + (q.fileAns?'<div class="rl"><span>في ملفك</span><b dir="auto" class="r">'+esc(q.fileAns)+'</b></div>'
+        + '<p class="why" dir="auto">ملفك كان بيقول حاجة غير اللي في الكتيّب. اللي فوق هو إجابة الكتيّب، ودي اللي في ملفك زي ما هي.</p>':'')
     + (q.why?'<p class="why" dir="auto">'+esc(q.why)+'</p>':'')
     + '</div>';
 }
@@ -3197,7 +3251,7 @@ function renderQuizDone(){
     if(a==="e"){ __e++; return; }
     if(a===null || a===undefined){ __u++; return; }
     var qq=qById(id);
-    if(qq && a===qq.correct) __r++; else __w++;
+    if(qq && twinRight(qq,a)) __r++; else __w++;
   });
   quiz.result={right:__r,wrong:__w,unanswered:__u,essay:__e,textOnly:__t};
   var __perfect = quiz.result.right>0 && quiz.result.right===quiz.ids.length && quiz.result.wrong===0 && quiz.result.unanswered===0;
@@ -3224,7 +3278,7 @@ function renderQuizDone(){
     +     '<div class="tile"><b style="color:#E0505F">'+r.wrong+'</b><span>غلط</span></div>'
     +     '<div class="tile"><b>'+r.unanswered+'</b><span>بدون إجابة</span></div>'
     +     (r.essay?'<div class="tile"><b>'+r.essay+'</b><span>مقالي</span></div>':'')
-    +     (r.textOnly?'<div class="tile"><b>'+r.textOnly+'</b><span>إجابة في الكتاب</span></div>':'')
+    +     (r.textOnly?'<div class="tile"><b>'+r.textOnly+'</b><span>إجابة مكتوبة</span></div>':'')
     +   '</div>'
     +   '<div class="btns"><button class="btn" data-quiz-exit="1">رجوع</button>'
     +     (r.wrong?'<button class="btn primary" data-goto="wrong">راجع أخطائي</button>':'')
@@ -3269,7 +3323,7 @@ function submitAnswer(){
     quiz.result.unanswered++;
     advanceQuiz(); return;
   }
-  var ok=quiz.picked===q.correct, prev=recOf(q.id)||quiz.pending[q.id]||{};
+  var ok=twinRight(q,quiz.picked), prev=recOf(q.id)||quiz.pending[q.id]||{};
   pendingRecord(q.id,{s:ok?"correct":"wrong", at:todayKey(), n:(prev.n||0)+1, a:(ok?null:quiz.picked)});
   quiz.answers[quiz.i]=quiz.picked;
   if(ok) quiz.result.right++; else quiz.result.wrong++;
@@ -3471,13 +3525,13 @@ document.addEventListener("click",function(ev){
     return renderKayan();
   }
   var kall=t.closest("[data-kall]"); if(kall){
-    var uNm=KAYAN_UNITS[view.kunit]||"";
+    var uNm=kUnits(view.kbranch)[view.kunit]||"";
     var allQs=kayanQs(view.kbranch,uNm);
     kayanStart(allQs.map(function(x){return x.id;}), view.kbranch+" · "+uNm);
     return;
   }
   var kset=t.closest("[data-kset]"); if(kset){
-    var uNm2=KAYAN_UNITS[view.kunit]||"", li=view.klesson;
+    var uNm2=kUnits(view.kbranch)[view.kunit]||"", li=view.klesson;
     var uqs=kayanQs(view.kbranch,uNm2);
     var pick=kset.getAttribute("data-kset");
     var got = pick==="all" ? kayanIn(uqs,li) : kayanIn(uqs,li,parseInt(pick,10));
@@ -3486,7 +3540,7 @@ document.addEventListener("click",function(ev){
     return;
   }
   var kex=t.closest("[data-kexam]"); if(kex){
-    var uNm3=KAYAN_UNITS[view.kunit]||"";
+    var uNm3=kUnits(view.kbranch)[view.kunit]||"";
     var kqs=kayanQs(view.kbranch,uNm3);
     var part=kayanSplit(kqs, view.kper||30)[parseInt(kex.getAttribute("data-kexam"),10)];
     if(part){
@@ -3612,6 +3666,15 @@ document.addEventListener("click",function(ev){
 });
 
 document.addEventListener("input",function(ev){
+  var box=ev.target && ev.target.closest && ev.target.closest("[data-essay-ans]");
+  if(box){
+    var id=box.getAttribute("data-essay-ans");
+    state.essayAns=state.essayAns||{};
+    if(box.value.trim()) state.essayAns[id]=box.value; else delete state.essayAns[id];
+    save();
+    return;
+  }
+
 });
 document.addEventListener("keydown",function(ev){
   if(ev.key==="Enter" && ev.target && ev.target.id==="setup-name"){ ev.preventDefault(); finishSetup(); }
@@ -3965,6 +4028,11 @@ function allTaskCount(){
   return state.subjects.reduce(function(n,s){ return n + (s.tasks||[]).filter(function(t){return t&&t.title;}).length; }, 0);
 }
 function renderAllTasks(){
+  var mode=(view.allMode==="all")?"all":"day";
+  var seg=document.getElementById("all-mode");
+  if(seg){ [].forEach.call(seg.querySelectorAll("[data-allmode]"),function(b){ b.classList.toggle("on",b.getAttribute("data-allmode")===mode); }); }
+  var dn0=document.getElementById("all-daynav"); if(dn0) dn0.style.display=(mode==="all")?"none":"";
+  if(mode==="all") return renderEveryTask();
   var day=view.allDay||todayKey();
   var lbl=el("all-day-label"); if(lbl) lbl.textContent = (day===todayKey()) ? "النهاردة" : fmtDay(day);
   var groups=allTaskGroups().map(function(g){
@@ -3992,6 +4060,49 @@ function renderAllTasks(){
   }
   var tot0=document.getElementById("alltasks-total"); if(tot0 && !total) tot0.textContent="";
   el("alltasks-body").innerHTML=html;
+}
+/* every task in one list, grouped by subject, each with its own tick; a task that runs over
+   several days lists its days, and each day is ticked on its own */
+function renderEveryTask(){
+  var groups=allTaskGroups(), total=0, done=0, html="";
+  if(!groups.length){
+    el("alltasks-body").innerHTML='<div class="empty">مفيش مهام لسه. أول مهمة تكتبها من الرئيسية هتلاقيها هنا.</div>';
+    var t0=document.getElementById("alltasks-total"); if(t0) t0.textContent="";
+    return;
+  }
+  html+='<div class="atgrid">';
+  groups.forEach(function(g){
+    var tasks=g.tasks.slice().sort(function(a,b){ return (taskDays(a)[0]||"").localeCompare(taskDays(b)[0]||""); });
+    total+=tasks.length;
+    html+='<div class="atgroup"><span class="atph'+(g.s.photo||subjectPhoto(g.s.name)?" hasphoto":"")+'">'+subjectArt(g.s,96)+'</span>'
+      + '<div class="athead"><b>'+esc(subjLabel(g.s.name))+'</b><span class="hint">'+taskCountLabel(tasks.length)+'</span></div><div class="dlist">';
+    tasks.forEach(function(t){
+      var days=taskDays(t);
+      var dn=days.length?days.every(function(k){ return isDone(t,k); }):isDone(t,refDay(t));
+      if(dn) done++;
+      html+='<div class="ditem'+(dn?" done":"")+'" data-task="'+t.id+'" data-sub="'+g.s.id+'">'
+        + '<button class="nm" data-edit-task="'+t.id+'" style="text-align:right">'+esc(t.title)
+        + '<span class="atdate">'+(daysShort(t)?daysShort(t)+" · ":"")+fmtShort(days[0]||t.date||"")+(t.time?" · "+fmtTime(t.time):"")+'</span></button>';
+      if(days.length>1){
+        var nDone=days.filter(function(k){ return isDone(t,k); }).length;
+        html+='<span class="stchip'+(nDone===days.length?" on":"")+'"><span dir="ltr">'+nDone+' / '+days.length+'</span></span>';
+      } else {
+        html+='<button class="stchip'+(dn?" on":"")+'" data-toggle="'+t.id+'" data-day="'+(days[0]||refDay(t))+'">'+(dn?"خلصت":"لسه")+'</button>';
+      }
+      html+='</div>';
+      if(days.length>1){
+        html+='<div class="dayticks">'+days.map(function(k){
+          var dd=isDone(t,k);
+          return '<button class="stchip daytick'+(dd?" on":"")+'" data-toggle="'+t.id+'" data-day="'+k+'" data-sub="'+g.s.id+'">'+fmtShort(k)+'</button>';
+        }).join("")+'</div>';
+      }
+    });
+    html+='</div></div>';
+  });
+  html+='</div>';
+  el("alltasks-body").innerHTML=html;
+  var tot=document.getElementById("alltasks-total");
+  if(tot) tot.textContent=done+" من "+total+" خلصت";
 }
 function openAllTasks(sid){
   var s=subj(sid); if(!s) return;
@@ -4235,7 +4346,7 @@ function openNoteSheet(id){
   });
 }
 
-function renderAll(){ renderHome(); renderSubjects(); renderCalView(); renderBank(); renderWrong(); renderStar(); renderNotes(); }
+function renderAll(){ renderHome(); renderSubjects(); renderCalView(); renderBank(); renderWrong(); renderStar(); renderNotes(); if(document.getElementById('v-alltasks')) renderAllTasks(); }
 
 /* ---------------- events ---------------- */
 document.addEventListener("click",function(ev){
@@ -4256,6 +4367,12 @@ document.addEventListener("click",function(ev){
   if(t.closest("#s-add")){ openSubjectSheet(null); return; }
   if(t.closest("#open-settings")){ openSettings(); return; }
   if(t.closest("#h-bell")){ toast("مفيش تنبيهات جديدة"); return; }
+  var am=t.closest("[data-allmode]");
+  if(am){
+    view.allMode=(am.getAttribute("data-allmode")==="all")?"all":"day";
+    renderAllTasks();
+    return;
+  }
   var ad=t.closest("[data-allday]");
   if(ad){
     var dir=parseInt(ad.getAttribute("data-allday"),10)||0;
@@ -4316,7 +4433,7 @@ document.addEventListener("click",function(ev){
   if(toggle){
     var tid=toggle.getAttribute("data-toggle");
     var row2=toggle.closest("[data-sub]");
-    var s2=subj(row2.getAttribute("data-sub"));
+    var s2=subj(row2?row2.getAttribute("data-sub"):toggle.getAttribute("data-sub"));
     if(s2){
       var dayAttr=toggle.getAttribute("data-day");
       (s2.tasks||[]).forEach(function(x){

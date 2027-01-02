@@ -86,7 +86,6 @@ public class MainActivity extends Activity {
                 super.onPageFinished(view, url);
                 // the check may have finished before the page defined its hook: hand it over now
                 Updates.deliver(view);
-                injectStudyTab(view);
             }
         });
 
@@ -231,35 +230,7 @@ public class MainActivity extends Activity {
         });
     }
 
-    /**
-     * Adds the «مذاكرة» tab to the planner's own tab bar.
-     *
-     * The page is one static document, so the button is appended once and kept: it opens the
-     * in-app gateway to the lesson platform. Nothing else about the planner changes.
-     */
-    private void injectStudyTab(WebView view) {
-        final String js = "(function(){if(document.getElementById('tab-study'))return;"
-                + "var inner=document.querySelector('.tabs .inner');if(!inner)return;"
-                + "var b=document.createElement('button');b.className='tab';b.id='tab-study';b.type='button';"
-                + "b.innerHTML='<span class=\"icwrap\"><svg viewBox=\"0 0 24 24\"><rect x=\"3\" y=\"5\" width=\"18\" height=\"14\" rx=\"3\"/><path d=\"M10 9.5v5l4.2-2.5z\"/></svg></span>مذاكرة';"
-                + "b.onclick=function(){try{AndroidApp.openStudy();}catch(e){}};"
-                + "inner.appendChild(b);})();";
-        try {
-            view.evaluateJavascript(js, null);
-        } catch (Exception ignored) {
-        }
-    }
-
     public class AppBridge {
-        /** Opens the in-app gateway to the lesson platform (the «مذاكرة» tab). */
-        @JavascriptInterface
-        public void openStudy() {
-            try {
-                startActivity(new Intent(MainActivity.this, EdnuvaActivity.class));
-            } catch (Exception ignored) {
-            }
-        }
-
         /**
          * The system photo picker: it hands back one image and grants no storage or media
          * permission. The image is copied into the app's own storage (as a small data URL inside

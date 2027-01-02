@@ -2504,7 +2504,7 @@ function calHTML(y,m,selKey,scope){
   return head+'<div class="cal-grid">'+wds+body+'</div>';
 }
 /* ---------------- question bank + quiz ---------------- */
-var APP_VERSION="2.49";
+var APP_VERSION="2.50";
 var BANK={version:1,questions:[]};
 /* one photograph per subject; a subject without one falls back to its icon */
 /* one drawn symbol per subject, in the same family as the reference's graphics */
@@ -2798,6 +2798,32 @@ function kayanTile(label,sub,attrs,count){
     + '<span class="et-m">'+(count?countLabel(count):'لسه')+'</span>'
     + '</button>';
 }
+/* a repeatable shuffle: the same exam keeps the same questions while he looks at it */
+function kayanRng(seed){ var s=(seed>>>0)||1; return function(){ s=(s*1664525+1013904223)>>>0; return s/4294967296; }; }
+function kayanShuffled(arr,rnd){ var a=arr.slice(); for(var i=a.length-1;i>0;i--){ var j=Math.floor(rnd()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+
+/* One exam drawn across every lesson of the unit: each lesson appears, its share follows how many
+   questions it holds, and the questions inside each lesson are random. */
+function kayanDraw(qs,n,seed){
+  var groups={}, keys=[];
+  qs.forEach(function(q){ var k=q.lesson||0; if(!groups[k]){ groups[k]=[]; keys.push(k); } groups[k].push(q); });
+  n=Math.max(1,Math.min(n,qs.length));
+  if(!keys.length) return [];
+  var total=qs.length, alloc={}, frac=[], assigned=0;
+  keys.forEach(function(k){ var exact=n*groups[k].length/total, base=Math.floor(exact); alloc[k]=base; assigned+=base; frac.push([exact-base,k]); });
+  frac.sort(function(a,b){ return b[0]-a[0]; });
+  for(var i=0;assigned<n;i++){ alloc[frac[i%frac.length][1]]++; assigned++; }
+  keys.forEach(function(k){
+    if(alloc[k]===0){
+      var big=null; keys.forEach(function(x){ if(big===null||alloc[x]>alloc[big]) big=x; });
+      if(big!==null && alloc[big]>1){ alloc[big]--; alloc[k]=1; }
+    }
+  });
+  var rnd=kayanRng(seed), out=[];
+  keys.forEach(function(k){ var g=kayanShuffled(groups[k],rnd); out=out.concat(g.slice(0,Math.min(alloc[k],g.length))); });
+  return kayanShuffled(out,rnd);
+}
+
 function kayanSplit(qs,per){
   per=Math.max(1,per||30);
   var out=[], n=qs.length;
@@ -2809,8 +2835,14 @@ function kayanSum(parts){
   var last=parts[parts.length-1].size;
   return arDigits(parts.length)+" امتحان"+(parts.length===1?"":"ات")+" · آخر واحد "+countLabel(last);
 }
+/* an exam can never be smaller than the number of lessons, or a lesson would be missing from it */
+function kayanPer(qs,per){
+  var seen={}, n=0;
+  qs.forEach(function(q){ var k=q.lesson||0; if(!seen[k]){ seen[k]=1; n++; } });
+  return Math.max(1, per||30, n);
+}
 function kayanExamsHTML(qs,per){
-  var parts=kayanSplit(qs,per), html='';
+  var parts=kayanSplit(qs,kayanPer(qs,per)), html='';
   parts.forEach(function(p,i){
     html += kayanTile("امتحان "+((typeof ORD!=="undefined"&&ORD[i])||(i+1)), "ابدأ", 'data-kexam="'+i+'"', p.size);
   });
@@ -3569,10 +3601,12 @@ document.addEventListener("click",function(ev){
   var kex=t.closest("[data-kexam]"); if(kex){
     var uNm3=kUnits(view.kbranch,view.ksection)[view.kunit]||"";
     var kqs=kayanQs(view.kbranch,uNm3);
-    var part=kayanSplit(kqs, view.kper||30)[parseInt(kex.getAttribute("data-kexam"),10)];
+    var kxi=parseInt(kex.getAttribute("data-kexam"),10);
+    var part=kayanSplit(kqs, kayanPer(kqs, view.kper||30))[kxi];
     if(part){
-      var ids=kqs.slice(part.from, part.from+part.size).map(function(x){return x.id;});
-      kayanStart(ids, view.kbranch+" · "+uNm3+" · امتحان "+(parseInt(kex.getAttribute("data-kexam"),10)+1));
+      var drawn=kayanDraw(kqs, part.size, 7+kxi*101+kqs.length*13+(view.kbranch.length*7)+uNm3.length);
+      var ids=drawn.map(function(x){return x.id;});
+      kayanStart(ids, view.kbranch+" · "+uNm3+" · امتحان "+(kxi+1));
     }
     return;
   }

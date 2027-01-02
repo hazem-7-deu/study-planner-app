@@ -323,6 +323,11 @@ body.quizmode .wrap{padding-bottom:120px}
 .qfoot .in{max-width:560px;margin:0 auto;display:flex;gap:10px}
 .qfoot .next{flex:1;padding:15px;border-radius:16px;background:linear-gradient(135deg,var(--purple),var(--purple2));color:#fff;font-size:14.5px;font-weight:700;box-shadow:0 8px 18px rgba(108,76,241,.28)}
 .qfoot .next.off{opacity:.45;box-shadow:none}
+.qfoot .prev{flex:none;padding:15px 15px;border-radius:16px;background:var(--soft2);color:var(--purple);font-size:13px;font-weight:700;white-space:nowrap}
+/* the lesson name stays out of the way while he answers an exam; the arrow brings it back */
+.sectog{flex:none;width:26px;height:26px;border-radius:9px;background:var(--soft2);color:var(--muted);display:grid;place-items:center}
+.sectog svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}
+.sectog.on svg{transform:rotate(90deg)}
 
 
 /* ---------- small links ---------- */
@@ -1153,6 +1158,20 @@ body.nums .wrap{padding-left:14px;padding-right:14px}
 .ncomposer textarea::placeholder{color:var(--muted2)}
 .nfoot{display:flex;align-items:center;gap:10px;margin-top:8px;padding-top:10px;border-top:1px solid var(--line)}
 .nhint{flex:1;font-size:11.5px;color:var(--muted2)}
+/* folders: one chip per folder, plain and local like everything else */
+.nfbar{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 12px;-webkit-overflow-scrolling:touch}
+.nfbar::-webkit-scrollbar{display:none}
+.nfchip{flex:none;display:inline-flex;align-items:center;gap:6px;padding:8px 13px;border-radius:12px;background:var(--soft2);color:var(--muted);font-size:12.5px;white-space:nowrap;border:1px solid transparent}
+.nfchip.on{background:var(--purple);color:#fff;border-color:var(--purple)}
+.nfchip .nfc{font-size:11px;opacity:.7}
+.nfchip.new{background:transparent;border:1px dashed var(--line2);color:var(--muted2)}
+.nfold{font-size:11.5px;color:var(--muted2);background:var(--soft2);border-radius:8px;padding:2px 8px}
+.nflist{display:flex;flex-direction:column;gap:8px;margin:4px 0 2px}
+.nfrow{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;background:var(--soft2);font-size:14px;color:var(--ink);text-align:start;width:100%}
+.nfrow.cur{outline:1.6px solid var(--purple)}
+.nfrow .nfn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nfrow .nfdel{flex:none;font-size:11.5px;color:var(--red2);padding:4px 8px;border-radius:8px}
+.nfield input{display:block;width:100%;border:0;background:transparent;font-family:inherit;font-size:15px;color:var(--ink);outline:none;padding:2px 0}
 .nadd{flex:none;padding:9px 22px;border-radius:12px;background:linear-gradient(135deg,var(--purple),var(--purple2));color:#fff;font-size:13px;font-weight:700;box-shadow:0 8px 18px rgba(108,76,241,.22)}
 .nadd:active{transform:scale(.97)}
 #note-list{margin-top:14px;display:grid;gap:12px}
@@ -1556,6 +1575,7 @@ body.nums .wrap{padding-left:14px;padding-right:14px}
   <!-- ================= NOTES ================= -->
   <section id="v-notes" hidden>
     <div class="head"><div class="who"><div class="hi">الملاحظات</div><h1>كل حاجة عايز تفتكرها</h1></div></div>
+    <div class="nfbar" id="note-folders"></div>
     <div class="ncomposer">
       <textarea id="note-in" rows="3" placeholder="اكتب ملاحظة…"></textarea>
       <div class="nfoot"><span class="nhint" id="note-hint">جملة أو صفحة، زي ما تحب.</span><button class="nadd" id="note-add">أضف</button></div>
@@ -2195,7 +2215,7 @@ var view = { date: todayKey(), subject: null, month: {y:new Date().getFullYear()
 
 function nativeStore(){ try{ return (typeof AndroidStore!=="undefined" && AndroidStore)?AndroidStore:null; }catch(e){ return null; } }
 function fresh(){
-  var s={v:2, subjects:[], selected:null, quiz:{}, stars:{}, name:"", school:"lang", keptPhotos:{}, setupDone:false, theme:"auto", notes:[]};
+  var s={v:2, subjects:[], selected:null, quiz:{}, stars:{}, name:"", school:"lang", keptPhotos:{}, setupDone:false, theme:"auto", notes:[], noteFolders:[]};
   SEED.forEach(function(x){ s.subjects.push({id:uid("s"),name:x.name,icon:x.icon,color:x.color,tasks:[]}); });
   s.selected=s.subjects[0].id;
   return s;
@@ -2259,6 +2279,10 @@ function load(){
     }); });
     o.notes=Array.isArray(o.notes)?o.notes.filter(function(n){ return n && typeof n.text==="string"; }):[];
     o.notes.forEach(function(n){ if(!n.id) n.id=uid("n"); if(!n.at) n.at=Date.now(); });
+    o.noteFolders=Array.isArray(o.noteFolders)?o.noteFolders.filter(function(f){ return f && f.id && typeof f.name==="string"; }):[];
+    var fids={}; o.noteFolders.forEach(function(f){ fids[f.id]=1; });
+    /* a note whose folder is gone stays, unfiled: nothing he wrote is ever dropped */
+    o.notes.forEach(function(n){ if(n.f && !fids[n.f]) delete n.f; });
     if(typeof o.name!=="string") o.name="";
     if(typeof o.updateDismissed!=="string") o.updateDismissed="";
     if(o.school!=="ar" && o.school!=="lang") o.school="lang";
@@ -2504,7 +2528,7 @@ function calHTML(y,m,selKey,scope){
   return head+'<div class="cal-grid">'+wds+body+'</div>';
 }
 /* ---------------- question bank + quiz ---------------- */
-var APP_VERSION="2.54";
+var APP_VERSION="2.55";
 var BANK={version:1,questions:[]};
 /* one photograph per subject; a subject without one falls back to its icon */
 /* one drawn symbol per subject, in the same family as the reference's graphics */
@@ -2807,23 +2831,55 @@ function kayanShuffled(arr,rnd){ var a=arr.slice(); for(var i=a.length-1;i>0;i--
    A lesson is spread over as many exams as it has questions; one with fewer questions than exams
    cannot sit in all of them, so it sits in as many as it can. */
 function kayanDeal(qs,per,seed){
-  var E=Math.max(1,Math.ceil(qs.length/Math.max(1,per)));
+  var sizes=kayanSplit(qs,per).map(function(p){ return p.size; });
+  var E=sizes.length; if(!E) return [];
   var groups={}, keys=[];
   qs.forEach(function(q){ var k=q.lesson||0; if(!groups[k]){ groups[k]=[]; keys.push(k); } groups[k].push(q); });
-  var buckets=[]; for(var i=0;i<E;i++) buckets[i]=[];
-  var rnd=kayanRng(seed);
-  var pos=0;
-  keys.forEach(function(k){
-    var g=kayanShuffled(groups[k],rnd);
-    for(var i2=0;i2<g.length;i2++){ buckets[pos%E].push(g[i2]); pos++; }
+  var rnd=kayanRng(seed), order=[], idx={};
+  keys.forEach(function(k){ groups[k]=kayanShuffled(groups[k],rnd); idx[k]=0; });
+  /* lessons are interleaved, so every exam gets a mix rather than one lesson's block */
+  var left=qs.length;
+  while(left>0){
+    keys.forEach(function(k){
+      if(idx[k]<groups[k].length){ order.push(groups[k][idx[k]]); idx[k]++; left--; }
+    });
+  }
+  /* then each question goes to the exam with the most room left, so the buckets are exactly the
+     sizes kayanSplit printed - never a different count from the tile he tapped */
+  var cap=sizes.slice(), buckets=[];
+  for(var i=0;i<E;i++) buckets[i]=[];
+  var rot=0;
+  order.forEach(function(q){
+    var best=-1;
+    for(var t=0;t<E;t++){
+      var j=(rot+t)%E;
+      if(cap[j]>0 && (best<0 || cap[j]>cap[best])) best=j;
+    }
+    if(best<0) best=0;
+    buckets[best].push(q); cap[best]--; rot=(best+1)%E;
   });
   return buckets.map(function(b){ return kayanShuffled(b,rnd); });
 }
 
+/* How the unit is cut into exams, and the one choice that is his:
+   EXAM_SHORT_LAST=false - ceil(n/per) exams, sizes differing by at most one (no short exam).
+   EXAM_SHORT_LAST=true  - exams of exactly `per`, and the last one carries the remainder, short.
+   kayanSplit drives both the tile counts and kayanDeal's buckets, so the number on the tile is
+   always the number of questions he actually gets. */
+var EXAM_SHORT_LAST=false;
 function kayanSplit(qs,per){
   per=Math.max(1,per||30);
-  var out=[], n=qs.length;
-  for(var s=0;s<n;s+=per){ out.push({from:s,size:Math.min(per,n-s)}); }
+  var n=qs.length; if(!n) return [];
+  var out=[], from=0, i, size;
+  if(EXAM_SHORT_LAST){
+    for(i=0;i*per<n;i++){ size=Math.min(per,n-i*per); out.push({from:from,size:size}); from+=size; }
+    return out;
+  }
+  var E=Math.ceil(n/per), base=Math.floor(n/E), rem=n-base*E;
+  for(i=0;i<E;i++){
+    size=base+(i<rem?1:0);
+    out.push({from:from,size:size}); from+=size;
+  }
   return out;
 }
 function kayanSum(parts){
@@ -3217,7 +3273,10 @@ function renderQuiz(){
     + '<div class="qprog"><i style="width:'+Math.round(n*100/total)+'%"></i></div>'
     + '<div class="qcard">'
     +   '<div class="qhead2">'
-    +     (q.section?'<span class="tag">'+esc(q.section)+'</span>':'')
+    +     (q.section?((quiz.mode==="exam")
+            ? ('<button class="sectog'+(quiz.showSec?" on":"")+'" data-sec-toggle="1" aria-label="اسم الدرس"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>'
+               + (quiz.showSec?'<span class="tag">'+esc(q.section)+'</span>':''))
+            : '<span class="tag">'+esc(q.section)+'</span>') : '')
     +     (q.computed?'<span class="tag computed">إجابة محسوبة</span>':'')
     +     '<div class="qzoom">'
     +       '<button class="qz" data-qzoom="-1" aria-label="تصغير الخط"'+(qscale<=0.8?' disabled':'')+'>A\u2212</button>'
@@ -3233,8 +3292,11 @@ function renderQuiz(){
   mathify(el("quiz-body"));
   mathify(el("qfoot-in"));
   var stepNext=(quiz.mode==="step" && quiz.revealed);
+  /* question by question: he can walk back to what he already answered */
+  var stepPrev=(quiz.mode==="step" && quiz.i>0);
   el("qfoot-in").innerHTML =
-      '<button class="next" '+(stepNext?'data-advance="1"':'data-submit="1"')+'>'
+      (stepPrev?'<button class="prev" data-prev="1">السؤال السابق</button>':'')
+      + '<button class="next" '+(stepNext?'data-advance="1"':'data-submit="1"')+'>'
       + (quiz.i+1>=total ? "خلصت .. شوف النتيجة" : "التالي") + '</button>';
   el("qfoot").hidden=false;
 }
@@ -3467,8 +3529,26 @@ function renderQuizWarning(){
   mathify(el("quiz-body"));
   window.scrollTo(0,0);
 }
+/* going back shows the question as he left it: his pick, and the correction he already saw */
+function backQuiz(){
+  if(!quiz || quiz.i<=0) return;
+  quiz.i--;
+  var a=quiz.answers[quiz.i], q=qById(quiz.ids[quiz.i]);
+  quiz.showSec=false;
+  quiz.picked=(typeof a==="number")?a:null;
+  quiz.revealed=false; quiz.fb=null;
+  if(quiz.mode==="step" && q && a!==null && a!==undefined){
+    if(typeof a==="number"){
+      quiz.revealed=true;
+      quiz.fb={ok:twinRight(q,a), right:(typeof q.correct==="number"?q.correct:null)};
+    } else if(a==="t"){
+      quiz.revealed=true; quiz.fb={ok:null, right:null, text:(q.answer||"")};
+    }
+  }
+  renderQuiz(); window.scrollTo(0,0);
+}
 function advanceQuiz(){
-  quiz.picked=null; quiz.revealed=false;
+  quiz.picked=null; quiz.revealed=false; quiz.showSec=false;
   if(quiz.i+1>=quiz.ids.length){
     var bl=blankIndexes();
     if(bl.length && !quiz.pendingSubmit){
@@ -3662,9 +3742,10 @@ document.addEventListener("click",function(ev){
     var uNm3=kUnits(view.kbranch,view.ksection)[view.kunit]||"";
     var kqs=kayanQs(view.kbranch,uNm3);
     var kxi=parseInt(kex.getAttribute("data-kexam"),10);
-    var part=kayanSplit(kqs, kayanPer(kqs, view.kper||30))[kxi];
+    var kper=view.kper||30;
+    var part=kayanSplit(kqs, kper)[kxi];
     if(part){
-      var deal=kayanDeal(kqs, kayanPer(kqs, view.kper||30), 7+kqs.length*13+(view.kbranch.length*7)+uNm3.length);
+      var deal=kayanDeal(kqs, kper, 7+kqs.length*13+(view.kbranch.length*7)+uNm3.length);
       var ids=(deal[kxi]||[]).map(function(x){return x.id;});
       kayanStart(ids, view.kbranch+" · "+uNm3+" · امتحان "+(kxi+1));
     }
@@ -3761,6 +3842,8 @@ document.addEventListener("click",function(ev){
   }
   if(t.closest("[data-submit]") && quiz){ if(quiz.mode==="step" && quiz.revealed){ advanceQuiz(); return; } submitAnswer(); return; }
   if(t.closest("[data-advance]") && quiz){ advanceQuiz(); return; }
+  if(t.closest("[data-prev]") && quiz){ backQuiz(); return; }
+  if(t.closest("[data-sec-toggle]") && quiz){ quiz.showSec=!quiz.showSec; renderQuiz(); return; }
   if(t.closest("[data-quiz-exit]")){
     if(quiz && !quiz.done) openQuizExit(); else exitQuiz();
     return;
@@ -4406,7 +4489,25 @@ function openSettings(){
 /* ---------------- render all ---------------- */
 
 /* ---------------- notes ---------------- */
-var delNoteId=null;
+var delNoteId=null, noteFolder=null;
+function noteFolders(){ return state.noteFolders||[]; }
+function folderName(id){
+  var n=null; noteFolders().forEach(function(f){ if(f.id===id) n=f.name; }); return n;
+}
+function renderNoteFolders(){
+  var bar=el("note-folders"); if(!bar) return;
+  var all=state.notes||[];
+  if(noteFolder && !folderName(noteFolder)) noteFolder=null;
+  function count(fid){ var c=0; all.forEach(function(n){ if((n.f||null)===fid) c++; }); return c; }
+  var html='<button class="nfchip'+(noteFolder?"":" on")+'" data-nf="">كل الملاحظات <span class="nfc">'+all.length+'</span></button>';
+  noteFolders().forEach(function(f){
+    html+='<button class="nfchip'+(noteFolder===f.id?" on":"")+'" data-nf="'+f.id+'">'+esc(f.name)+' <span class="nfc">'+count(f.id)+'</span></button>';
+  });
+  html+='<button class="nfchip new" data-nf-new="1">+ مجلد</button>';
+  bar.innerHTML=html;
+  var hint=el("note-hint");
+  if(hint) hint.textContent = noteFolder ? ("هتتضاف في: "+folderName(noteFolder)) : "جملة أو صفحة، زي ما تحب.";
+}
 function noteWhen(at){
   var d=new Date(at||Date.now());
   var k=key(d), h=d.getHours(), mi=d.getMinutes();
@@ -4416,14 +4517,16 @@ function noteWhen(at){
 }
 function renderNotes(){
   var box=el("note-list"); if(!box) return;
-  var list=(state.notes||[]).slice().sort(function(a,b){ return (b.at||0)-(a.at||0); });
-  var ids={}; list.forEach(function(n){ ids[n.id]=1; });
+  renderNoteFolders();
+  var all=(state.notes||[]).slice().sort(function(a,b){ return (b.at||0)-(a.at||0); });
+  var ids={}; all.forEach(function(n){ ids[n.id]=1; });
   if(delNoteId && !ids[delNoteId]) delNoteId=null;
+  var list=noteFolder?all.filter(function(n){ return (n.f||null)===noteFolder; }):all;
   if(!list.length){
     box.innerHTML='<div class="nempty">'
       + '<span class="neic"><svg viewBox="0 0 24 24"><path d="M6.5 3.5h7.6L20 9.4V20a1.5 1.5 0 0 1-1.5 1.5h-12A1.5 1.5 0 0 1 5 20V5a1.5 1.5 0 0 1 1.5-1.5z"/><path d="M14 3.6V9.5h5.8"/><path d="M8.7 13.2h6.6M8.7 16.6h4.3"/></svg></span>'
-      + '<b>مفيش ملاحظات لسه</b>'
-      + '<span>اكتب أول ملاحظة فوق، وهتلاقيها هنا في أي وقت.</span></div>';
+      + (noteFolder?'<b>المجلد ده فاضي</b><span>اكتب ملاحظة فوق وهتتحفظ جواه، أو انقل له ملاحظة من «كل الملاحظات».</span></div>'
+                 :'<b>مفيش ملاحظات لسه</b><span>اكتب أول ملاحظة فوق، وهتلاقيها هنا في أي وقت.</span></div>');
     return;
   }
   box.innerHTML=list.map(function(n){
@@ -4431,7 +4534,9 @@ function renderNotes(){
     return '<div class="ncard'+(armed?" armed":"")+'" data-note="'+n.id+'">'
       + '<div class="ntx">'+esc(n.text)+'</div>'
       + '<div class="nmeta"><span class="nwhen">'+noteWhen(n.at)+'</span>'
+      +   (n.f?'<span class="nfold">'+esc(folderName(n.f)||"")+'</span>':'')
       +   '<span class="nacts">'
+      +     '<button class="nbtn" data-note-move="'+n.id+'" aria-label="المجلد"><svg viewBox="0 0 24 24"><path d="M3.6 7.4a2 2 0 0 1 2-2h3.8l1.8 2.2h7.2a2 2 0 0 1 2 2v8.4a2 2 0 0 1-2 2H5.6a2 2 0 0 1-2-2z"/></svg></button>'
       +     '<button class="nbtn" data-note-edit="'+n.id+'" aria-label="تعديل"><svg viewBox="0 0 24 24"><path d="M4.5 19.5l4.6-1.1 9-9a2.1 2.1 0 0 0-3-3l-9 9z"/><path d="M14.4 5.6l3 3"/></svg></button>'
       +     '<button class="nbtn del'+(armed?" confirm":"")+'" data-note-del="'+n.id+'" aria-label="حذف">'
       +       (armed?'<span class="nconf">تأكيد</span>':'<svg viewBox="0 0 24 24"><path d="M4.8 7.2h14.4M9.6 7.2V5.4h4.8v1.8"/><path d="M6.6 7.2l.9 12a1.4 1.4 0 0 0 1.4 1.3h6.2a1.4 1.4 0 0 0 1.4-1.3l.9-12"/></svg>')
@@ -4444,13 +4549,58 @@ function addNote(){
   var v=String(ta.value||"").replace(/^\s+|\s+$/g,"");
   if(!v){ toast("اكتب حاجة الأول"); ta.focus(); return; }
   state.notes=state.notes||[];
-  state.notes.push({id:uid("n"),text:v,at:Date.now()});
+  state.notes.push({id:uid("n"),text:v,at:Date.now(),f:noteFolder||null});
   save(); ta.value=""; renderNotes(); toast("اتضافت");
 }
 function deleteNote(id){
   if(delNoteId!==id){ delNoteId=id; renderNotes(); return; }
   state.notes=(state.notes||[]).filter(function(n){ return n.id!==id; });
   delNoteId=null; save(); renderNotes(); toast("اتشالت");
+}
+function moveNote(id,fid){
+  var n=null; (state.notes||[]).forEach(function(x){ if(x.id===id) n=x; });
+  if(!n) return;
+  if(fid) n.f=fid; else delete n.f;
+  save(); closeSheet(); renderNotes(); toast(fid?"اتنقلت للمجلد":"اتشالت من المجلد");
+}
+function openNoteFolderSheet(id){
+  var n=null; (state.notes||[]).forEach(function(x){ if(x.id===id) n=x; });
+  if(!n) return;
+  var rows='<div class="nfrow'+(!n.f?" cur":"")+'" data-nf-pick="'+id+'|">بدون مجلد</div>';
+  noteFolders().forEach(function(f){
+    rows+='<div class="nfrow'+(n.f===f.id?" cur":"")+'" data-nf-pick="'+id+'|'+f.id+'">'
+      + '<span class="nfn">'+esc(f.name)+'</span>'
+      + '<span class="nfdel" data-nf-del="'+f.id+'">حذف</span></div>';
+  });
+  openSheet('<div class="sh-head"><h3>المجلد</h3></div>'
+    + '<div class="nflist">'+rows+'</div>'
+    + '<div class="btns"><button class="btn" id="nf-new">مجلد جديد</button>'
+    + '<button class="btn primary" id="nf-close">تمام</button></div>');
+  el("nf-close").addEventListener("click",closeSheet);
+  el("nf-new").addEventListener("click",function(){ closeSheet(); newFolderPrompt(id); });
+}
+function newFolderPrompt(noteId){
+  openSheet('<div class="sh-head"><h3>مجلد جديد</h3></div>'
+    + '<div class="nfield"><input id="nf-name" type="text" placeholder="اسم المجلد" autocomplete="off" /></div>'
+    + '<div class="btns"><button class="btn" id="nf-cancel">إلغاء</button>'
+    + '<button class="btn primary" id="nf-save">إنشاء</button></div>',{focus:"#nf-name"});
+  el("nf-cancel").addEventListener("click",closeSheet);
+  el("nf-save").addEventListener("click",function(){
+    var box=el("nf-name");
+    var v=String((box&&box.value)||"").replace(/^\s+|\s+$/g,"");
+    if(!v){ toast("اكتب اسم للمجلد"); return; }
+    var f={id:uid("f"),name:v,at:Date.now()};
+    state.noteFolders=state.noteFolders||[]; state.noteFolders.push(f);
+    if(noteId){ var n=null; (state.notes||[]).forEach(function(x){ if(x.id===noteId) n=x; }); if(n) n.f=f.id; }
+    save(); closeSheet(); renderNotes(); toast("اتعمل المجلد");
+  });
+}
+function deleteFolder(fid){
+  var name=folderName(fid)||"";
+  state.noteFolders=(state.noteFolders||[]).filter(function(f){ return f.id!==fid; });
+  (state.notes||[]).forEach(function(n){ if(n.f===fid) delete n.f; });
+  if(noteFolder===fid) noteFolder=null;
+  save(); closeSheet(); renderNotes(); toast("اتشال «"+name+"»، وملاحظاته رجعت بدون مجلد");
 }
 function openNoteSheet(id){
   var n=null; (state.notes||[]).forEach(function(x){ if(x.id===id) n=x; });
@@ -4506,6 +4656,11 @@ document.addEventListener("click",function(ev){
     return;
   }
   if(t.closest("#note-add")){ addNote(); return; }
+  var nfChip=t.closest("[data-nf]"); if(nfChip){ noteFolder=nfChip.getAttribute("data-nf")||null; renderNotes(); return; }
+  if(t.closest("[data-nf-new]")){ newFolderPrompt(null); return; }
+  var nfMove=t.closest("[data-note-move]"); if(nfMove){ openNoteFolderSheet(nfMove.getAttribute("data-note-move")); return; }
+  var nfDel=t.closest("[data-nf-del]"); if(nfDel){ deleteFolder(nfDel.getAttribute("data-nf-del")); return; }
+  var nfPick=t.closest("[data-nf-pick]"); if(nfPick){ var pp=nfPick.getAttribute("data-nf-pick").split("|"); moveNote(pp[0], pp[1]||null); return; }
   var nEdit=t.closest("[data-note-edit]"); if(nEdit){ openNoteSheet(nEdit.getAttribute("data-note-edit")); return; }
   var nDel=t.closest("[data-note-del]"); if(nDel){ deleteNote(nDel.getAttribute("data-note-del")); return; }
 

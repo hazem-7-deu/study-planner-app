@@ -1529,10 +1529,15 @@ body.nums .wrap{padding-left:14px;padding-right:14px}
 #quiz-body .qnbox .qnum.on{background:transparent;color:#6c4cf1;border:2px solid #6c4cf1;font-weight:800}
 #quiz-body .qnbox .qnum.on.ans{background:#6c4cf1;color:#fff}
 /* the clock, beside the header */
-.qclock{flex:none;background:var(--card);border-radius:12px;padding:7px 11px;box-shadow:var(--shadow-sm);
-  font-size:12.5px;font-weight:700;color:var(--muted)}
-.qclock .qtime{color:inherit}
-.qclock .qtime.low,.qclock .qtime.over{color:#b42318}
+/* the clock: its own dark pill, deliberately unlike the white header buttons beside it */
+.qclock{flex:none;background:#1D1A2B;border-radius:12px;padding:8px 12px;box-shadow:0 4px 12px rgba(29,26,43,.30);
+  font-size:15.5px;font-weight:800;letter-spacing:.4px;color:#fff;display:flex;align-items:center;gap:6px;
+  border:1px solid #1D1A2B}
+.qclock svg{width:15px;height:15px;flex:none;stroke:#fff}
+.qclock .qtime{color:#fff}
+.qclock.low{background:#B42318;border-color:#B42318;box-shadow:0 4px 12px rgba(180,35,24,.35)}
+.qclock.over{background:#7A1A12;border-color:#7A1A12}
+.qclock .qtime.low,.qclock .qtime.over{color:#fff}
 
 /* the text a question belongs to, printed above it (النصوص and القراءة) */
 .passage{background:var(--soft2);border-radius:14px;padding:11px 13px;margin:0 0 10px;font-size:13px;
@@ -2046,7 +2051,7 @@ body.nums .wrap{padding-left:14px;padding-right:14px}
   }
  ]
 };</script>
-<script src="kayan-bank-254.js"></script>
+<script src="kayan-bank-261.js"></script>
 <script>
 (function(){
 "use strict";
@@ -2598,7 +2603,7 @@ function calHTML(y,m,selKey,scope){
   return head+'<div class="cal-grid">'+wds+body+'</div>';
 }
 /* ---------------- question bank + quiz ---------------- */
-var APP_VERSION="2.60";
+var APP_VERSION="2.61";
 var BANK={version:1,questions:[]};
 /* one photograph per subject; a subject without one falls back to its icon */
 /* one drawn symbol per subject, in the same family as the reference's graphics */
@@ -3343,6 +3348,7 @@ function quizTimerTick(){
   var left=quizRemaining();
   if(t) t.textContent=clockText(left);
   if(t) t.className="qtime"+(left<=300?" low":"")+(left<=0?" over":"");
+  var pc=t&&t.parentNode; if(pc&&pc.className&&pc.className.indexOf("qclock")===0) pc.className="qclock"+(left<=300?" low":"")+(left<=0?" over":"");
   if(left<=0 && !quiz.timeUp){
     quiz.timeUp=true;
     toast("خلص الوقت");
@@ -3385,7 +3391,7 @@ function renderQuiz(){
       '<div class="qtop">'
     +   '<button class="qback" data-quiz-exit="1" aria-label="رجوع"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>'
     +   '<div class="mid"><b>'+esc(quiz.subject||"سؤال")+'</b><span>السؤال <span dir="ltr">'+n+'/'+total+'</span></span></div>'
-    +   '<span class="qclock"><span id="qtimer" class="qtime" style="direction:ltr;font-variant-numeric:tabular-nums">0:00</span></span>'
+    +   '<span class="qclock"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3 2"/></svg><span id="qtimer" class="qtime" style="direction:ltr;font-variant-numeric:tabular-nums">0:00</span></span>'
     +   '<button class="qstar'+(starred?" on":"")+'" data-star="'+q.id+'" aria-label="أسئلة مميزة">'+iconSVG("star",19)+'</button>'
     + '</div>'
     + '<div class="qprog"><i style="width:'+Math.round(n*100/total)+'%"></i></div>'

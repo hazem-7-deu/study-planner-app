@@ -5,6 +5,8 @@ import android.app.Activity;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Message;
+import android.content.Intent;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
@@ -30,7 +32,9 @@ import android.widget.FrameLayout;
 public class EdnuvaActivity extends Activity {
 
     public static final String EXTRA_URL = "url";
-    public static final String HOME_URL = "https://ednuva.com/dashboard/learning-hub";
+    /** the lesson page itself, with its video list: he picks the video, nothing plays on its own */
+    public static final String HOME_URL =
+            "https://ednuva.com/dashboard/learning-hub/lectures/chapter-3-lecture-4-2027";
 
     private FrameLayout root;
     private WebView webView;
@@ -91,6 +95,12 @@ public class EdnuvaActivity extends Activity {
             }
 
             @Override
+            public boolean onCreateWindow(WebView view, boolean isDialog, boolean isUserGesture, Message resultMsg) {
+                // a popup stays in this web view; nothing is handed to another window or app
+                return false;
+            }
+
+            @Override
             public void onShowCustomView(View view, CustomViewCallback callback) {
                 if (customView != null) {
                     callback.onCustomViewHidden();
@@ -112,11 +122,13 @@ public class EdnuvaActivity extends Activity {
         webView.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                // everything stays inside the app; never hand the student to an external browser
-                Uri u = request.getUrl();
-                String scheme = u.getScheme() == null ? "" : u.getScheme();
-                if ("http".equals(scheme) || "https".equals(scheme)) return false;
-                return true;
+                return keepInside(request.getUrl());
+            }
+
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, String url) {
+                // older devices call this one; same rule
+                return keepInside(url == null ? null : Uri.parse(url));
             }
 
             @Override
@@ -191,6 +203,81 @@ public class EdnuvaActivity extends Activity {
             view.evaluateJavascript(js, null);
         } catch (Exception ignored) {
         }
+    }
+
+    /**
+     * Every navigation ends up in this web view.
+     *
+     * The platform's pages carry app links (ednuva://, intent:// pointing at the Ednuva Android app),
+     * and Android would otherwise pass those to the installed app and take the student out of here.
+     * http and https load normally; an intent:// is translated back into the web URL it wraps;
+     * anything else is swallowed.
+     */
+    private boolean keepInside(Uri u) {
+        if (u == null) return true;
+        String scheme = u.getScheme() == null ? "" : u.getScheme().toLowerCase();
+        if ("http".equals(scheme) || "https".equals(scheme)) return false;
+        if ("intent".equals(scheme)) openIntentUri(u);
+        return true;
+    }
+
+    /** intent://host/path#Intent;scheme=https;package=com.ednuva...;S.browser_fallback_url=...;end */
+    private void openIntentUri(Uri data) {
+        if (webView == null || data == null) return;
+        String raw = data.toString();
+        String scheme = param(raw, "scheme");
+        String fallback = param(raw, "S.browser_fallback_url");
+        if (fallback != null) {
+            try {
+                fallback = Uri.decode(fallback);
+            } catch (Exception ignored) {
+            }
+        }
+        if (fallback != null && fallback.startsWith("http")) {
+            webView.loadUrl(fallback);
+            return;
+        }
+        if ("http".equals(scheme) || "https".equals(scheme)) {
+            String host = data.getHost() == null ? "" : data.getHost();
+            String path = data.getPath() == null ? "" : data.getPath();
+            webView.loadUrl(scheme + "://" + host + path);
+        }
+    }
+
+    private static String param(String raw, String key) {
+        int at = raw.indexOf(key + "=");
+        if (at < 0) return null;
+        String rest = raw.substring(at + key.length() + 1);
+        int end = rest.indexOf(';');
+        return end < 0 ? rest : rest.substring(0, end);
+    }
+
+    /**
+     * Last line of defence: whatever tries to leave this activity — a player hand-off, an app link
+     * Android resolves for us — is turned back into a page load here instead of opening another app.
+     */
+    @Override
+    public void startActivity(Intent intent) {
+        if (!stayInside(intent)) super.startActivity(intent);
+    }
+
+    @Override
+    public void startActivityForResult(Intent intent, int requestCode) {
+        if (!stayInside(intent)) super.startActivityForResult(intent, requestCode);
+    }
+
+    private boolean stayInside(Intent intent) {
+        if (intent == null || !Intent.ACTION_VIEW.equals(intent.getAction()) || intent.getData() == null) {
+            return false;
+        }
+        Uri data = intent.getData();
+        String scheme = data.getScheme() == null ? "" : data.getScheme().toLowerCase();
+        if (scheme.startsWith("http")) {
+            if (webView != null) webView.loadUrl(data.toString());
+        } else if ("intent".equals(scheme)) {
+            openIntentUri(data);
+        }
+        return true;
     }
 
     private void hideCustom() {

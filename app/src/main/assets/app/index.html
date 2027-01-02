@@ -2866,7 +2866,7 @@ function kayanDeal(qs,per,seed){
    EXAM_SHORT_LAST=true  - exams of exactly `per`, and the last one carries the remainder, short.
    kayanSplit drives both the tile counts and kayanDeal's buckets, so the number on the tile is
    always the number of questions he actually gets. */
-var EXAM_SHORT_LAST=false;
+var EXAM_SHORT_LAST=true;
 function kayanSplit(qs,per){
   per=Math.max(1,per||30);
   var n=qs.length; if(!n) return [];

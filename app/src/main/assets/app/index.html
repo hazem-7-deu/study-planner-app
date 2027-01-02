@@ -2504,7 +2504,7 @@ function calHTML(y,m,selKey,scope){
   return head+'<div class="cal-grid">'+wds+body+'</div>';
 }
 /* ---------------- question bank + quiz ---------------- */
-var APP_VERSION="2.51";
+var APP_VERSION="2.52";
 var BANK={version:1,questions:[]};
 /* one photograph per subject; a subject without one falls back to its icon */
 /* one drawn symbol per subject, in the same family as the reference's graphics */
@@ -2934,6 +2934,10 @@ function kayanLessonHTML(branch,unit,li){
 function renderKayan(){
   var name=view.bankSub, s=subjectByName(name);
   if(!s){ view.kayan=null; view.kbranch=null; view.kunit=null; view.klesson=null; return renderBank(); }
+  /* this screen is a book; without one, or with a book that holds nothing, go back to the subject
+     screen it came from rather than drawing an empty page */
+  if(!view.kbranch){ view.kayan=null; return renderSubjectScreen(); }
+  if(!Object.keys(kayanUnits(view.kbranch)).length){ view.kbranch=null; view.kayan=null; return renderSubjectScreen(); }
   var crumb=esc(subjLabel(s.name));
   if(view.kbranch) crumb += ' · '+esc(view.kbranch);
   if(view.kbranch && view.ksection) crumb += ' · '+esc(view.ksection);
@@ -3214,7 +3218,7 @@ function renderQuiz(){
     +     '</div>'
     +   '</div>'
     +   '<div class="qt" dir="auto">'+esc(q.text)+'</div>'
-    +   (q.underline?'<div class="tnote">السؤال ده في الكتاب فيه كلمة تحتها خط. النص مكتوب زي ما هو، فشوف الكلمة اللي تحتها خط في الكتاب.</div>':'')   (q.essay? essayHTML(q) : '<div class="opts">'+opts+'</div>'
+    +   (q.underline?'<div class="tnote">السؤال ده في الكتاب فيه كلمة تحتها خط. النص مكتوب زي ما هو، فشوف الكلمة اللي تحتها خط في الكتاب.</div>':'') + (q.essay? essayHTML(q) : '<div class="opts">'+opts+'</div>'
          + (q.textOnly?'<div class="tnote">'+(q.noAnswer?'إجابة السؤال ده لسه ما اتكتبتش في كتيّب الإجابات، فمش هيتصحّح.':'إجابة السؤال ده '+(q.unverified?'من ملفك، لسه ما اتراجعتش على كتيّب الإجابات':'مكتوبة في الكتاب كلامًا، مش اختيار')+'. هتلاقيها في صفحة النتيجة.')+'</div>':''))
     + ((quiz.mode==="step" && quiz.revealed && quiz.fb) ? ('<div class="tnote" style="font-weight:700;color:'+(quiz.fb.ok?'#1a7f37':'#b42318')+'">'+(quiz.fb.ok?'إجابة صح ✓':('إجابة غلط ✗'+(quiz.fb.right!==null&&q.choices&&q.choices[quiz.fb.right]?' — الصح: '+esc(q.choices[quiz.fb.right]):'')))+'</div>') : '')
     + '</div>';
@@ -3617,12 +3621,13 @@ document.addEventListener("click",function(ev){
     if(st.length){
       var prev=st.pop();
       view.kbranch=prev.b; view.ksection=prev.s; view.kunit=prev.u; view.klesson=prev.l;
+      if(!view.kbranch){ view.kayan=null; return renderSubjectScreen(); }
       return renderKayan();
     }
     if(view.klesson!==null && view.klesson!==undefined) view.klesson=null;
     else if(view.kunit!==null && view.kunit!==undefined) view.kunit=null;
     else if(view.ksection) view.ksection=null;
-    else if(view.kbranch) view.kbranch=null;
+    else if(view.kbranch){ view.kbranch=null; view.kayan=null; return renderSubjectScreen(); }
     else { view.kayan=null; return renderSubjectScreen(); }
     return renderKayan();
   }

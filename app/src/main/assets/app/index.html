@@ -1541,6 +1541,18 @@ body.nums .wrap{padding-left:14px;padding-right:14px}
 
 /* nothing gives the answer away before he has earned it */
 .anshidden{color:var(--muted2);font-size:12px}
+
+/* ---------- 2.60: on a phone the exam strip is one row above «التالي», never a block over the question ---------- */
+@media (max-width:699px){
+  #quiz-body .qnbox{position:fixed;left:10px;right:10px;bottom:calc(80px + env(safe-area-inset-bottom));top:auto;
+    display:flex;overflow-x:auto;overflow-y:hidden;height:auto;max-height:none;padding:7px 9px;border-radius:14px;
+    gap:6px;background:var(--card);border:1px solid var(--line);box-shadow:0 -6px 18px rgba(29,26,43,.12);
+    z-index:21;scrollbar-width:none}
+  #quiz-body .qnbox::-webkit-scrollbar{display:none}
+  #quiz-body .qnbox .qnum{flex:none;min-width:34px;height:30px;font-size:12px;border-radius:9px;grid-column:auto}
+  #quiz-body .qnbox .qnum.on{min-width:52px;font-size:13px}
+  body.quizmode .wrap{padding-bottom:250px}
+}
 </style>
 </head>
 <body>
@@ -2586,7 +2598,7 @@ function calHTML(y,m,selKey,scope){
   return head+'<div class="cal-grid">'+wds+body+'</div>';
 }
 /* ---------------- question bank + quiz ---------------- */
-var APP_VERSION="2.59";
+var APP_VERSION="2.60";
 var BANK={version:1,questions:[]};
 /* one photograph per subject; a subject without one falls back to its icon */
 /* one drawn symbol per subject, in the same family as the reference's graphics */
